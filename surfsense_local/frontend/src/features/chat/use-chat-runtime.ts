@@ -23,6 +23,7 @@ import type { SourceScope } from "@/features/sources/tree/scope-state"
 import { subscribeToWorkspaceChanges } from "@/features/workspaces/workspace-changes"
 import { ApiError } from "@/lib/api"
 import { intl } from "@/i18n/intl"
+import { readChatRoute } from "@/features/chat-links/chat-route"
 
 import {
   createThread,
@@ -145,6 +146,11 @@ export type ConversationView =
 export type ReturnedDraft = { text: string; images: ImageUpload[] }
 
 function readStoredView(workspaceId: number): ConversationView {
+  // The window's address wins over the chat open last: it was linked to.
+  const route = readChatRoute()
+  if (route?.workspaceId === workspaceId) {
+    rememberThread(workspaceId, route.threadId)
+  }
   const threadId = readLastThread(workspaceId)
   return threadId === null ? { status: "new" } : { status: "active", threadId }
 }

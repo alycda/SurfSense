@@ -57,7 +57,7 @@ describe("ChatsDialog", () => {
       />
     )
 
-    await user.click(screen.getByRole("button", { name: "Q3 rollup" }))
+    await user.click(screen.getByRole("link", { name: "Q3 rollup" }))
     expect(onSelect).toHaveBeenCalledWith(1)
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
@@ -188,7 +188,7 @@ describe("ChatsDialog, with replies running", () => {
     // What a screen reader hears after the title.
     const description = (name: string) =>
       (
-        screen.getByRole("button", { name }).getAttribute("aria-describedby") ??
+        screen.getByRole("link", { name }).getAttribute("aria-describedby") ??
         ""
       )
         .split(" ")

@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { ChatsDialog } from "@/features/chat/chats-dialog"
 import type { ChatThread } from "@/features/chat/api"
+import { RecentChats } from "@/features/chat/recent-chats"
 import type { RunState } from "@/features/chat/runs/run-store"
 import { useStartupReveal } from "@/features/startup/use-startup-reveal"
 import { intl } from "@/i18n/intl"
@@ -128,7 +129,8 @@ const NO_UNREAD: number[] = []
 const NO_ACTIONS: SidebarNavAction[] = []
 
 // The always-visible left column: brand, "New chat", the "Chats" row that
-// opens every thread in a dialog, then the workspace's sources. Its own
+// opens every thread in a dialog, the latest chats, then the workspace's
+// sources. Its own
 // shell (header, footer) never moves — only what a click surfaces changes.
 // Memoized: the dashboard also re-renders for Settings, the model check and
 // the other columns, none of which the sidebar shows.
@@ -210,10 +212,22 @@ export const LeftSidebar = memo(function LeftSidebar({
       <div
         {...reveal}
         className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-3 pt-5",
+          "flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden px-3 pt-5",
           reveal.className
         )}
       >
+        <RecentChats
+          threads={threads}
+          activeThreadId={activeThreadId}
+          autoNamingThreadId={autoNamingThreadId}
+          animatingTitleThreadId={animatingTitleThreadId}
+          runStates={runStates}
+          unreadThreadIds={unreadThreadIds}
+          onSelect={onSelectThread}
+          onRename={onRenameThread}
+          onDelete={onDeleteThread}
+          onTitleAnimationComplete={onTitleAnimationComplete}
+        />
         {sources}
       </div>
       <div {...reveal} className={cn("contents", reveal.className)}>

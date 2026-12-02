@@ -303,7 +303,9 @@ describe("dashboard chat", () => {
     // Past chats live behind the "Chats" dialog now.
     await user.click(screen.getByRole("button", { name: "Chats" }))
     await user.click(
-      await screen.findByRole("button", { name: "Original title" })
+      await within(await screen.findByRole("dialog")).findByRole("link", {
+        name: "Original title",
+      })
     )
     await waitFor(() => {
       expect(document.activeElement).toBe(
@@ -375,7 +377,11 @@ describe("dashboard chat", () => {
 
     // A keyboard user is told where they landed; a click keeps the composer.
     await user.click(screen.getByRole("button", { name: "Chats" }))
-    ;(await screen.findByRole("button", { name: "Original title" })).focus()
+    ;(
+      await within(await screen.findByRole("dialog")).findByRole("link", {
+        name: "Original title",
+      })
+    ).focus()
     await user.keyboard("{Enter}")
 
     // Focus stays where someone can type; the composer is described by the
@@ -480,7 +486,9 @@ describe("dashboard chat", () => {
     expect(await screen.findByText("Earlier answer")).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Chats" }))
     await user.click(
-      await screen.findByRole("button", { name: "Streaming chat" })
+      await within(await screen.findByRole("dialog")).findByRole("link", {
+        name: "Streaming chat",
+      })
     )
     await user.type(
       await screen.findByRole("textbox", { name: "Message" }),
@@ -490,7 +498,11 @@ describe("dashboard chat", () => {
     expect(await screen.findByText("Partial answer")).toBeTruthy()
 
     await user.click(screen.getByRole("button", { name: "Chats" }))
-    await user.click(await screen.findByRole("button", { name: "Cached chat" }))
+    await user.click(
+      await within(await screen.findByRole("dialog")).findByRole("link", {
+        name: "Cached chat",
+      })
+    )
     expect(await screen.findByText("Earlier answer")).toBeTruthy()
 
     expect(
@@ -1413,6 +1425,67 @@ describe("dashboard chat", () => {
     expect(screen.getByRole("button", { name: "New chat" })).toBeTruthy()
     expect(rightRail.style.width).toBe(`${MAIN_RAIL_WIDTH}px`)
     expect(localStorage.getItem(RIGHT_PANEL_KEY)).toBe("open")
+  })
+
+  it("previews a note from its title, read-only, with Edit note in the header", async () => {
+    const note = {
+      id: 43,
+      title: "Call notes",
+      document_type: "NOTE",
+      mime_type: null,
+      status: "ready",
+      error_message: null,
+      created_at: "2026-09-05T00:00:00Z",
+      updated_at: "2026-09-05T00:00:00Z",
+    }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = String(input)
+        if (path === "/llm/providers") {
+          return Response.json([
+            { name: "llamacpp", healthy: true, can_download: true },
+          ])
+        }
+        if (path.startsWith("/workspaces/1/documents?")) {
+          return Response.json([note])
+        }
+        if (path === "/workspaces/1/chat/threads") return Response.json([])
+        if (path === "/workspaces/1/documents/43") {
+          return Response.json({ ...note, content: "Ask about Q3" })
+        }
+        return Response.json({ detail: "not found" }, { status: 404 })
+      })
+    )
+    const user = userEvent.setup()
+
+    render(
+      <TooltipProvider>
+        <DashboardPage
+          initialProviderAvailable={true}
+          selection={{
+            model_type: "text_gen",
+            provider: "llamacpp",
+            connection_id: null,
+            name: "llama3.2:1b",
+            updated_at: "2026-09-05T00:00:00Z",
+          }}
+          initialWorkspaces={[workspace]}
+          onModelSelected={vi.fn()}
+        />
+      </TooltipProvider>
+    )
+
+    await user.click(await screen.findByRole("button", { name: "Call notes" }))
+    const preview = await screen.findByRole("complementary", {
+      name: "Source preview",
+    })
+    expect(await within(preview).findByText("Ask about Q3")).toBeTruthy()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(readSourcePreview(workspace.id)).toBe(43)
+    expect(
+      within(preview).getByRole("button", { name: "Edit note" })
+    ).toBeTruthy()
   })
 
   it("opens Settings on Report issue from the Help menu", async () => {

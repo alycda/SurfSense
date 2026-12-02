@@ -9,9 +9,19 @@ import {
   renameWorkspace,
   type Workspace,
 } from "./api"
+import { readChatRoute } from "@/features/chat-links/chat-route"
+
 import { readStoredWorkspaceId, rememberWorkspace } from "./last-workspace"
 
 function readLastWorkspaceId(workspaces: Workspace[]): number | null {
+  // The window's address wins over the workspace open last: it was linked to.
+  const linked = workspaces.find(
+    (workspace) => workspace.id === readChatRoute()?.workspaceId
+  )
+  if (linked) {
+    rememberWorkspace(linked.id)
+    return linked.id
+  }
   const stored = readStoredWorkspaceId()
   if (workspaces.some((workspace) => workspace.id === stored)) {
     return stored

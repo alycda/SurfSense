@@ -18,6 +18,22 @@ const NOTE = {
   folder_id: 1,
 }
 
+const SAVED_NOTE = {
+  ...NOTE,
+  id: 6,
+  title: "Call notes",
+  document_type: "NOTE" as const,
+  mime_type: null,
+}
+
+function noteActions(content: string) {
+  return {
+    write: vi.fn(async () => true),
+    load: vi.fn(async () => ({ title: "Call notes", content })),
+    edit: vi.fn(async () => true),
+  }
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -44,5 +60,43 @@ describe("the source preview in the Docker image", { tags: ["docker"] }, () => {
 
     expect(onOpen).toHaveBeenCalled()
     expect(screen.queryByRole("button", { name: "Open file" })).toBeNull()
+  })
+})
+
+describe("the source preview of a note", () => {
+  it("shows the note as typed, without opening its editor", async () => {
+    const notes = noteActions("Ask about **Q3**\nthen <i>follow up</i>")
+    render(
+      <SourcePreviewPanel
+        workspaceId={1}
+        document={SAVED_NOTE}
+        notes={notes}
+        onOpen={vi.fn()}
+        onClose={vi.fn()}
+      />
+    )
+
+    const text = await screen.findByText(/Ask about/)
+    expect(text.textContent).toBe("Ask about **Q3**\nthen <i>follow up</i>")
+    expect(notes.load).toHaveBeenCalledWith(6)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Open file" })).toBeNull()
+  })
+
+  it("opens the note's editor from Edit note", async () => {
+    const notes = noteActions("Ask about Q3")
+    const user = userEvent.setup()
+    render(
+      <SourcePreviewPanel
+        workspaceId={1}
+        document={SAVED_NOTE}
+        notes={notes}
+        onOpen={vi.fn()}
+        onClose={vi.fn()}
+      />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Edit note" }))
+    expect(await screen.findByRole("dialog")).toBeTruthy()
   })
 })

@@ -33,7 +33,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { getFileViewer } from "@/features/file-viewers/registry"
+import { canPreview } from "@/features/source-preview/can-preview"
 import { useModifierHeld } from "@/hooks/use-modifier-held"
 import { intl } from "@/i18n/intl"
 import { cn } from "@/lib/utils"
@@ -97,7 +97,7 @@ export const DocumentRow = memo(function DocumentRow({
     !awaiting
   const processing = document.status === "processing"
   const openable = ready && document.document_type === "FILE"
-  const previewable = getFileViewer(document.mime_type) !== null
+  const previewable = canPreview(document)
   // In Docker opening means downloading, which only the menu offers.
   const titleActionable = previewable || (openable && !downloadsOriginals())
   const [dropdownOpen, setDropdownOpen] = useState(false)

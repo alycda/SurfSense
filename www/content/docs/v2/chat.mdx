@@ -71,14 +71,16 @@ Citations work the same way in Agentic chats.
 
 A reply belongs to its chat, not to the window.
 
-- Switch to another chat or workspace and the reply keeps being written. When it finishes, the chat gets a dot in **Chats**.
+- Switch to another chat or workspace and the reply keeps being written. When it finishes, the chat gets a dot in **Recent** and **Chats**.
 - Several chats can answer at once. With a local model, a reply may wait its turn: "Waiting for another reply (2nd in line)".
 - In an Agentic chat that waits for your approval, **Chats** shows "Waiting for your approval".
 - If you quit while replies are being written, SurfSense asks first, then saves what they have so far. Those replies read "Interrupted when the app closed." and offer **Retry**.
 
 ## Find, rename and delete chats
 
-**Chats** in the left sidebar lists every chat in the workspace, with a search box. **New chat** starts one. Each chat's menu has **Rename** and **Delete chat**. A chat is named after its first question.
+**Recent** in the left sidebar lists the workspace's latest chats; click **Recent** to fold it away. **Chats** opens every chat in the workspace, with a search box. **New chat** starts one. Each chat's menu has **Rename** and **Delete chat**. A chat is named after its first question.
+
+In the [Docker image](/docs/v2/docker), each chat has its own address in the browser's address bar. The browser's **Back** and **Forward** move between the chats you opened, a bookmark reopens its chat, and Ctrl+click or Cmd+click on a chat opens it in a new tab.
 
 ## Switch models
 

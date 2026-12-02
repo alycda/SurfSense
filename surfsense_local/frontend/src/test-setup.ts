@@ -14,4 +14,8 @@ import { afterEach } from "vitest"
 
 import { resetChatRuns } from "@/features/chat/runs/run-store"
 
-afterEach(() => resetChatRuns())
+afterEach(() => {
+  resetChatRuns()
+  // A chat's address is the window's; none leaks into the next test.
+  window.history.replaceState(null, "", window.location.pathname)
+})

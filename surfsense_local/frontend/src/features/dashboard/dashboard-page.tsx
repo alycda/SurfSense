@@ -30,6 +30,7 @@ import { rememberNextNewChatMode } from "@/features/chat/modes/next-new-chat-mod
 import { canSkipThinking } from "@/features/chat/thinking-preference"
 import { ThreadPanel } from "@/features/chat/thread-panel"
 import { useChatRuntime } from "@/features/chat/use-chat-runtime"
+import { useChatAddress } from "@/features/chat-links/use-chat-address"
 import { useHelpMenuReport } from "@/features/feedback/help-menu-report"
 import { JobsDialog } from "@/features/jobs/jobs-dialog"
 import type { ImportAccepted } from "@/features/migration/api"
@@ -47,7 +48,7 @@ import {
 import { SourcesPanel } from "@/features/sources/sources-panel"
 import { useSources } from "@/features/sources/use-sources"
 import { useWebSources } from "@/features/sources/web/use-web-sources"
-import { getFileViewer } from "@/features/file-viewers/registry"
+import { canPreview } from "@/features/source-preview/can-preview"
 import { SourcePreviewPanel } from "@/features/source-preview/source-preview-panel"
 import { ArtifactList } from "@/features/studio/artifact-list"
 import { ArtifactPanel } from "@/features/studio/artifact-panel"
@@ -121,6 +122,7 @@ function WorkspaceDashboard({
   onOpenModelSettings,
   onOpenOfficeSupport,
   onOpenPlugins,
+  onOpenWorkspace,
   modelsVisited,
 }: {
   workspace: Workspace
@@ -139,6 +141,8 @@ function WorkspaceDashboard({
   onOpenModelSettings: (section: SettingsSectionId) => void
   onOpenOfficeSupport: () => void
   onOpenPlugins: (start?: PluginsStart) => void
+  // False when there is no such workspace.
+  onOpenWorkspace: (workspaceId: number) => boolean
   modelsVisited: number
 }) {
   const reveal = useStartupReveal()
@@ -203,17 +207,11 @@ function WorkspaceDashboard({
   const sourcePreview = sources.documents.find(
     (document) => document.id === sourcePreviewId
   )
-  const sourcePreviewOpen =
-    sourcePreview?.document_type === "FILE" &&
-    getFileViewer(sourcePreview.mime_type) !== null
+  const sourcePreviewOpen = sourcePreview ? canPreview(sourcePreview) : false
 
   useEffect(() => {
     if (sourcePreviewId === null || sources.isLoading) return
-    if (
-      !sourcePreview ||
-      sourcePreview.document_type !== "FILE" ||
-      !getFileViewer(sourcePreview.mime_type)
-    ) {
+    if (!sourcePreview || !canPreview(sourcePreview)) {
       writeSourcePreview(workspace.id, null)
     }
   }, [sourcePreview, sourcePreviewId, sources.isLoading, workspace.id])
@@ -225,6 +223,18 @@ function WorkspaceDashboard({
   const onClaudePlan = useSelectedOnClaudePlan(selection)
 
   const closeInspect = () => setInspect(null)
+  useChatAddress({
+    workspaceId: workspace.id,
+    threadId: chat.activeThreadId,
+    isKnownThread: (threadId) =>
+      chat.threads.some((thread) => thread.id === threadId),
+    openWorkspace: onOpenWorkspace,
+    openThread: (threadId) => {
+      closeInspect()
+      if (threadId === null) chat.startNewChat()
+      else chat.selectThread(threadId)
+    },
+  })
   const startNewChat = () => {
     closeInspect()
     chat.startNewChat()
@@ -268,7 +278,7 @@ function WorkspaceDashboard({
           id: "dashboard_sources_aria",
           defaultMessage: "Workspace sources",
         })}
-        className="flex h-full min-h-0 min-w-0 flex-col"
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
       >
         <SourcesPanel
           workspaceId={workspace.id}
@@ -520,6 +530,7 @@ function WorkspaceDashboard({
               <SourcePreviewPanel
                 workspaceId={workspace.id}
                 document={sourcePreview}
+                notes={sourceNotes}
                 onOpen={() => void sources.openOriginal(sourcePreview.id)}
                 onClose={closeSourcePreview}
               />
@@ -946,6 +957,13 @@ export function DashboardPage({
           onOpenModelSettings={openSettings}
           onOpenOfficeSupport={openOfficeSupport}
           onOpenPlugins={openPlugins}
+          onOpenWorkspace={(workspaceId) => {
+            if (!workspaces.workspaces.some(({ id }) => id === workspaceId)) {
+              return false
+            }
+            workspaces.select(workspaceId)
+            return true
+          }}
           modelsVisited={modelsVisited}
         />
         <SettingsDialog
