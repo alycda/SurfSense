@@ -104,12 +104,11 @@ def test_no_more_output_is_asked_for_than_the_model_gives() -> None:
 
 def test_only_listed_beta_flags_are_passed_on() -> None:
     """A flag for a server tool or the file store is dropped; the rest keep their order."""
-    header = "fine-grained-tool-streaming-2025-05-14, web-fetch-2025-09-10,interleaved-thinking-2025-05-14"
+    header = "compact-2026-01-12, web-fetch-2025-09-10,interleaved-thinking-2025-05-14"
 
-    assert (
-        allowed_betas(header)
-        == "fine-grained-tool-streaming-2025-05-14,interleaved-thinking-2025-05-14"
-    )
+    assert allowed_betas(header) == "compact-2026-01-12,interleaved-thinking-2025-05-14"
+    # a flag of the same harmless kind is still dropped until someone lists it
+    assert allowed_betas("fine-grained-tool-streaming-2025-05-14") is None
     assert allowed_betas("mcp-client-2025-11-20") is None
     assert allowed_betas(None) is None
 
