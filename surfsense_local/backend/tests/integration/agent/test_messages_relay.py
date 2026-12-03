@@ -11,6 +11,7 @@ import socket
 import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
+from modules.agent.model_call_route import selected_call_route
 from modules.agent.model_endpoint.error_replies import as_anthropic_error_body
 from modules.agent.model_endpoint.model_address import ModelAddress
 from modules.agent.model_endpoint.relay import MESSAGES, relay
@@ -381,3 +382,38 @@ async def test_anthropics_refusal_reaches_opencode_with_its_status(
 
     assert status == 401
     assert body == json.loads(anthropic.error_body)
+
+
+async def test_a_claude_key_is_not_answered_on_chat_completions(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """Anthropic's OpenAI layer caches nothing and hides thinking; opencode is sent to /messages."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+
+    status, text = await endpoint.chat(
+        {"model": "x", "stream": True, "messages": [{"role": "user", "content": "Hi"}]}
+    )
+
+    assert status == 409
+    assert "/messages" in json.loads(text)["error"]["message"]
+    assert anthropic.requests == []
+
+
+def test_opencode_is_configured_for_the_route_the_selection_answers_on(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """A Claude key picks /messages; the configuration's provider follows it."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+
+    with endpoint.sessions() as session:
+        assert selected_call_route(session) == "messages"
+
+
+def test_a_gateway_that_resells_claude_stays_on_chat_completions(
+    endpoint: Endpoint, model_server: StubModel
+) -> None:
+    """Only Anthropic's own host speaks Messages with an Anthropic key."""
+    select_remote(endpoint.sessions, f"{model_server.url}/v1", api_key="k")
+
+    with endpoint.sessions() as session:
+        assert selected_call_route(session) == "chat_completions"

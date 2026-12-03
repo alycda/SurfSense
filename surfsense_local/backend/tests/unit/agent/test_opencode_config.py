@@ -74,6 +74,25 @@ def test_a_responses_model_is_reached_through_openais_own_provider(
     assert provider["settings"]["apiKey"] == "launch-key"
 
 
+def test_a_claude_key_is_reached_through_opencodes_anthropic_provider(
+    tmp_path: Path,
+) -> None:
+    """It calls the endpoint's /messages, where prompts are cached and thinking returns."""
+    path = tmp_path / "opencode.json"
+    base = "http://127.0.0.1:8123/agent/model/anthropic/v1"
+    write_opencode_config(path, replace(setup(), route="messages", endpoint_url=base))
+
+    config = written(path)
+    provider = config["providers"]["surfsense"]
+    assert provider["package"] == "@opencode/ai/providers/anthropic"
+    assert provider["settings"]["baseURL"] == base
+    assert provider["settings"]["apiKey"] == "launch-key"
+    assert config["policies"][:2] == [
+        {"action": "provider.use", "resource": "*", "effect": "deny"},
+        {"action": "provider.use", "resource": "surfsense", "effect": "allow"},
+    ]
+
+
 def test_every_request_names_the_selected_model_titles_included(tmp_path: Path) -> None:
     """A second model would unload the first: the router holds one at a time."""
     path = tmp_path / "opencode.json"

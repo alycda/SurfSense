@@ -2,12 +2,10 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from modules.agent.model_call_route import AgentRoute
+from modules.agent.model_call_route import AgentRoute, agent_route
 from modules.llm.activity import model_key
-from modules.llm.connections.call_route import connection_route
 from modules.llm.connections.key_headers import key_headers
 from modules.llm.connections.router import allowed_connection
-from modules.llm.connections.wire import Wire, connection_wire
 from modules.llm.model_type import ModelType
 from modules.llm.models import SelectedModel
 from modules.llm.providers import llamacpp
@@ -62,11 +60,11 @@ def address_selected_model(session: Session, route: AgentRoute) -> ModelAddress:
     if selected.provider != "openai_compatible" or selected.connection_id is None:
         raise ModelResolutionError(f"unknown provider: {selected.provider}")
     connection = allowed_connection(session, selected.connection_id)
-    answers_on = connection_route(connection, selected.name)
+    answers_on = agent_route(connection, selected.name)
+    if answers_on != route:
+        raise WrongRouteError(answers_on)
     base = connection.base_url.rstrip("/")
     if route == "messages":
-        if connection_wire(connection, selected.name) is not Wire.ANTHROPIC_MESSAGES:
-            raise WrongRouteError(answers_on)
         return ModelAddress(
             f"{api_root(base)}/messages",
             key_headers(base, connection.api_key),
@@ -74,8 +72,6 @@ def address_selected_model(session: Session, route: AgentRoute) -> ModelAddress:
             activity_key,
             route="messages",
         )
-    if answers_on != route:
-        raise WrongRouteError(answers_on)
     plan = connection.auth_kind == CHATGPT
     return ModelAddress(
         f"{base}/{'responses' if route == 'responses' else 'chat/completions'}",

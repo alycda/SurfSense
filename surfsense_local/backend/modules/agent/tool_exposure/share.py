@@ -5,7 +5,7 @@ every needed tool for 90% of measured tasks, and a larger window holds more. No
 table of model tiers: what a model handles shifts with each release.
 """
 
-from modules.llm.catalog.remote.manifest.lookup import CallRoute
+from modules.agent.model_call_route import AgentRoute
 
 WINDOW_SHARE = 4
 
@@ -20,7 +20,7 @@ def plugin_share(window: int) -> int:
 
 
 def plugin_tool_limit(
-    provider: str | None, route: CallRoute, own_tools: int
+    provider: str | None, route: AgentRoute, own_tools: int
 ) -> int | None:
     """How many plugin tools a request may carry beside `own_tools`; None for no limit."""
     if route != "chat_completions" or provider not in _CHAT_LIMITS:

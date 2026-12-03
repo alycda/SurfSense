@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from api.config import get_settings
 from api.dependencies import transact
 from modules.agent.agent_threads.session_import import note_serving
-from modules.agent.model_call_route import selected_call_route
+from modules.agent.model_call_route import AgentRoute, selected_call_route
 from modules.agent.model_reads_images import selected_model_reads_images
 from modules.agent.model_window import selected_model_window
 from modules.agent.opencode_client import OpencodeClient
@@ -67,13 +67,14 @@ async def ready_opencode(
 
     await transact(session, fence_every_workspace)
     model, window = await selected_model_window(session)
+    route = await transact(session, selected_call_route)
     setup = AgentSetup(
         model=model,
         window=window,
         reads_images=await selected_model_reads_images(session),
-        endpoint_url=_endpoint_url(),
+        endpoint_url=_endpoint_url(route),
         launch_key=launch_key,
-        route=await transact(session, selected_call_route),
+        route=route,
         job_skills=await run_in_threadpool(job_skills),
     )
     agent_dir = get_storage_settings().agent_dir
@@ -109,10 +110,15 @@ def connect_opencode() -> OpencodeClient:
     return OpencodeClient(settings.opencode_url, settings.opencode_password)
 
 
-def _endpoint_url() -> str:
-    """This API's model endpoint, where opencode's only provider points."""
+def _endpoint_url(route: AgentRoute) -> str:
+    """This API's model endpoint, where opencode's only provider points.
+
+    Its Anthropic provider appends `/messages`, to a base of its own so the
+    path it calls reads as Anthropic's does.
+    """
     api = get_settings()
-    return f"http://{api.host}:{api.port}/agent/model/v1"
+    base = f"http://{api.host}:{api.port}/agent/model"
+    return f"{base}/anthropic/v1" if route == "messages" else f"{base}/v1"
 
 
 async def _until_serving(
