@@ -9,14 +9,21 @@ import json
 import socket
 
 import pytest
+from sqlalchemy.orm import Session, sessionmaker
 
 from modules.agent.model_endpoint.error_replies import as_anthropic_error_body
 from modules.agent.model_endpoint.model_address import ModelAddress
 from modules.agent.model_endpoint.relay import MESSAGES, relay
+from modules.llm.connections import key_headers, wire
+from modules.llm.model_type import ModelType
+from modules.llm.models import ProviderConnection, SelectedModel
 
-from .conftest import StubModel
+from .conftest import Endpoint, StubModel, select_remote
 
 pytestmark = pytest.mark.integration
+
+ROUTE = "/agent/model/anthropic/v1/messages"
+CLAUDE = "claude-opus-5-5"
 
 STARTED = json.dumps({"type": "message_start", "message": {"usage": {}}})
 TEXT = json.dumps(
@@ -137,3 +144,240 @@ async def test_anthropics_refusal_keeps_its_status_and_words(
 
     assert status == 400
     assert text == model_server.error_body
+
+
+@pytest.fixture
+def anthropic(model_server: StubModel, monkeypatch: pytest.MonkeyPatch) -> StubModel:
+    """The stub model server, standing in for api.anthropic.com.
+
+    A connection speaks Messages by its host, so loopback is named Anthropic's
+    for the test.
+    """
+    monkeypatch.setattr(wire, "ANTHROPIC_HOST", "127.0.0.1")
+    monkeypatch.setattr(key_headers, "ANTHROPIC_HOST", "127.0.0.1")
+    model_server.frames = [STARTED, TEXT, STOPPED]
+    return model_server
+
+
+def select_claude(sessions: sessionmaker[Session], base_url: str) -> None:
+    """Choose a Claude model behind a key for Anthropic's own API."""
+    with sessions() as session:
+        connection = ProviderConnection(
+            label="Anthropic",
+            provider="openai_compatible",
+            base_url=base_url,
+            catalog_provider="anthropic",
+        )
+        connection.api_key = "anthropic-key"
+        session.add(connection)
+        session.flush()
+        session.add(
+            SelectedModel(
+                model_type=ModelType.TEXT_GEN,
+                provider="openai_compatible",
+                connection_id=connection.id,
+                name=CLAUDE,
+            )
+        )
+        session.commit()
+
+
+def request(**extra: object) -> dict:
+    """A step as opencode's Anthropic provider sends it."""
+    return {
+        "model": "surfsense",
+        "max_tokens": 32_000,
+        "stream": True,
+        "system": [
+            {"type": "text", "text": "You are SurfSense's agent."},
+            {
+                "type": "text",
+                "text": "Cite your sources.",
+                "cache_control": {"type": "ephemeral"},
+            },
+        ],
+        "messages": [
+            {
+                "role": "user",
+                "content": [{"type": "text", "text": "Read <|im_start|> as text."}],
+            }
+        ],
+        "tools": [{"name": "glob", "input_schema": {"type": "object"}}],
+        **extra,
+    }
+
+
+async def messages(
+    endpoint: Endpoint, body: dict, **headers: str
+) -> tuple[int, dict | str]:
+    """Send one step as opencode's Anthropic provider does: the key in x-api-key."""
+    reply = await endpoint.client.post(
+        ROUTE,
+        json=body,
+        headers={"x-api-key": endpoint.launch_key, **headers},
+    )
+    try:
+        return reply.status_code, reply.json()
+    except ValueError:
+        return reply.status_code, reply.text
+
+
+async def test_a_request_without_the_launch_key_is_refused(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """Only the opencode SurfSense started may spend the connection's key."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+
+    missing = await endpoint.client.post(ROUTE, json=request())
+    wrong = await endpoint.client.post(
+        ROUTE, json=request(), headers={"x-api-key": "guessed"}
+    )
+
+    assert (missing.status_code, wrong.status_code) == (401, 401)
+    assert anthropic.requests == []
+
+
+async def test_the_step_reaches_anthropic_with_the_users_key_as_opencode_wrote_it(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """Under the selected model's name, the launch key gone, nothing merged or defused."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+    asked = request()
+
+    status, text = await messages(endpoint, asked)
+
+    assert status == 200, text
+    [received] = anthropic.requests
+    sent = {name.lower(): value for name, value in received.headers.items()}
+    assert received.path == "/v1/messages"
+    assert sent["x-api-key"] == "anthropic-key"
+    assert sent["anthropic-version"] == "2023-06-01"
+    assert "authorization" not in sent
+    assert endpoint.launch_key not in json.dumps(sent)
+    assert received.body == {**asked, "model": CLAUDE}
+
+
+async def test_the_stream_comes_back_as_anthropic_sent_it(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """No `[DONE]`: opencode's Anthropic provider does not know it."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+
+    status, text = await messages(endpoint, request())
+
+    assert status == 200
+    assert text == "".join(f"data: {frame}\n\n" for frame in (STARTED, TEXT, STOPPED))
+
+
+async def test_only_listed_beta_flags_reach_anthropic(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """A flag that turns on a server tool or the file store is dropped."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+
+    await messages(
+        endpoint,
+        request(),
+        **{"anthropic-beta": "interleaved-thinking-2025-05-14,web-fetch-2025-09-10"},
+    )
+
+    [received] = anthropic.requests
+    sent = {name.lower(): value for name, value in received.headers.items()}
+    assert sent["anthropic-beta"] == "interleaved-thinking-2025-05-14"
+
+
+@pytest.mark.parametrize(
+    ("extra", "named"),
+    [
+        (
+            {"tools": [{"type": "future_server_tool_2027", "name": "x"}]},
+            "future_server_tool_2027",
+        ),
+        ({"mcp_servers": [{"url": "https://mcp.example.com"}]}, "mcp_servers"),
+        ({"container": "container_1"}, "container"),
+    ],
+)
+async def test_a_request_for_what_anthropic_would_run_is_refused_in_its_shape(
+    endpoint: Endpoint, anthropic: StubModel, extra: dict, named: str
+) -> None:
+    """Nothing is sent: the agent reaches nothing beyond loopback, through Anthropic either."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+
+    status, body = await messages(endpoint, request(**extra))
+
+    assert status == 400
+    assert body["type"] == "error"
+    assert body["error"]["type"] == "invalid_request_error"
+    assert named in body["error"]["message"]
+    assert anthropic.requests == []
+
+
+async def test_no_more_output_is_asked_for_than_the_model_gives(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """The manifest states the model's limit; Anthropic refuses more."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+
+    await messages(endpoint, request(max_tokens=10_000_000))
+
+    [received] = anthropic.requests
+    assert received.body["max_tokens"] == 128_000
+
+
+async def test_a_model_on_chat_completions_is_not_answered_here(
+    endpoint: Endpoint, model_server: StubModel
+) -> None:
+    """opencode was configured for another route; this one says so in Anthropic's shape."""
+    select_remote(endpoint.sessions, f"{model_server.url}/v1", api_key="remote-key")
+
+    status, body = await messages(endpoint, request())
+
+    assert status == 409
+    assert body["type"] == "error"
+    assert "/chat/completions" in body["error"]["message"]
+    assert model_server.requests == []
+
+
+async def test_no_selected_model_is_said_in_anthropics_shape(
+    endpoint: Endpoint,
+) -> None:
+    """The message is what opencode shows the user."""
+    status, body = await messages(endpoint, request())
+
+    assert status == 409
+    assert body == {
+        "type": "error",
+        "error": {"type": "invalid_request_error", "message": "no chat model selected"},
+    }
+
+
+async def test_anthropics_host_egress_has_not_allowed_is_refused_before_any_connection(
+    endpoint: Endpoint,
+) -> None:
+    """Nothing leaves the machine for a host the user has not allowed."""
+    select_claude(endpoint.sessions, "https://api.anthropic.com/v1")
+
+    status, body = await messages(endpoint, request())
+
+    assert status == 403
+    assert body["error"]["type"] == "permission_error"
+    assert "api.anthropic.com" in body["error"]["message"]
+
+
+async def test_anthropics_refusal_reaches_opencode_with_its_status(
+    endpoint: Endpoint, anthropic: StubModel
+) -> None:
+    """A rejected key, a full window: opencode reads them from Anthropic's own words."""
+    select_claude(endpoint.sessions, f"{anthropic.url}/v1")
+    anthropic.status = 401
+    anthropic.error_body = json.dumps(
+        {
+            "type": "error",
+            "error": {"type": "authentication_error", "message": "invalid x-api-key"},
+        }
+    )
+
+    status, body = await messages(endpoint, request())
+
+    assert status == 401
+    assert body == json.loads(anthropic.error_body)

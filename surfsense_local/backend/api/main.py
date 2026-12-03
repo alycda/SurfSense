@@ -14,6 +14,9 @@ from api.config import Settings, get_settings
 from modules.agent.agent_threads.router import router as agent_threads_router
 from modules.agent.engines.thread_engine import close_engines
 from modules.agent.launch_key import mint_launch_key
+from modules.agent.model_endpoint.messages_relay.router import (
+    router as agent_messages_router,
+)
 from modules.agent.model_endpoint.responses_relay.router import (
     router as agent_responses_router,
 )
@@ -313,6 +316,7 @@ def create_app() -> FastAPI:
     if get_agent_settings().has_opencode():
         app.include_router(agent_model_router)
         app.include_router(agent_responses_router)
+        app.include_router(agent_messages_router)
         app.include_router(agent_previews_router)
         app.include_router(agent_preview_files_router)
     app.add_exception_handler(EgressDeniedError, egress_denied)

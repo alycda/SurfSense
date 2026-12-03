@@ -2,14 +2,16 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
+from modules.agent.model_call_route import AgentRoute
 from modules.llm.activity import model_key
-from modules.llm.catalog.remote.manifest.lookup import CallRoute
 from modules.llm.connections.call_route import connection_route
 from modules.llm.connections.key_headers import key_headers
 from modules.llm.connections.router import allowed_connection
+from modules.llm.connections.wire import Wire, connection_wire
 from modules.llm.model_type import ModelType
 from modules.llm.models import SelectedModel
 from modules.llm.providers import llamacpp
+from modules.llm.providers.anthropic_messages import api_root
 from modules.llm.resolution import ModelResolutionError
 from modules.llm.subscriptions.chatgpt.account import CHATGPT
 from shared.config import get_llm_settings
@@ -29,16 +31,18 @@ class ModelAddress:
     local_runtime: bool = False
     # A ChatGPT plan's connection: its token is added per request, not stored here.
     plan_connection_id: int | None = None
+    # The route this address is on, which is the wire its replies come back in.
+    route: AgentRoute = "chat_completions"
 
 
 class WrongRouteError(ModelResolutionError):
     """The selected model answers on the other route than the one opencode called."""
 
-    def __init__(self, route: CallRoute) -> None:
+    def __init__(self, route: AgentRoute) -> None:
         super().__init__(f"the selected model answers on /{route.replace('_', '/')}")
 
 
-def address_selected_model(session: Session, route: CallRoute) -> ModelAddress:
+def address_selected_model(session: Session, route: AgentRoute) -> ModelAddress:
     """The selected text model on `route`, reachable: a remote host only once egress allows it."""
     selected = session.get(SelectedModel, ModelType.TEXT_GEN)
     if selected is None:
@@ -59,9 +63,19 @@ def address_selected_model(session: Session, route: CallRoute) -> ModelAddress:
         raise ModelResolutionError(f"unknown provider: {selected.provider}")
     connection = allowed_connection(session, selected.connection_id)
     answers_on = connection_route(connection, selected.name)
+    base = connection.base_url.rstrip("/")
+    if route == "messages":
+        if connection_wire(connection, selected.name) is not Wire.ANTHROPIC_MESSAGES:
+            raise WrongRouteError(answers_on)
+        return ModelAddress(
+            f"{api_root(base)}/messages",
+            key_headers(base, connection.api_key),
+            selected.name,
+            activity_key,
+            route="messages",
+        )
     if answers_on != route:
         raise WrongRouteError(answers_on)
-    base = connection.base_url.rstrip("/")
     plan = connection.auth_kind == CHATGPT
     return ModelAddress(
         f"{base}/{'responses' if route == 'responses' else 'chat/completions'}",
@@ -69,4 +83,5 @@ def address_selected_model(session: Session, route: CallRoute) -> ModelAddress:
         selected.name,
         activity_key,
         plan_connection_id=connection.id if plan else None,
+        route=route,
     )

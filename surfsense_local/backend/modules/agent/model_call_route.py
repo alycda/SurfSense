@@ -1,11 +1,17 @@
 """The route the selected text model answers on, which opencode's provider is chosen by."""
 
+from typing import Literal
+
 from sqlalchemy.orm import Session
 
 from modules.llm.catalog.remote.manifest.lookup import CallRoute
 from modules.llm.connections.call_route import connection_route
 from modules.llm.model_type import ModelType
 from modules.llm.models import ProviderConnection, SelectedModel
+
+# The routes the model endpoint has: the manifest's two, and Anthropic's
+# Messages, which a connection answers on by its host, not by a manifest entry.
+AgentRoute = CallRoute | Literal["messages"]
 
 
 def selected_call_route(session: Session) -> CallRoute:
