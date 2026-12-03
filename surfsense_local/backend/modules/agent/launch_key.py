@@ -18,9 +18,14 @@ def mint_launch_key() -> str:
 
 def require_launch_key(request: Request) -> None:
     """Refuse a caller that does not hold this process's key."""
-    expected = f"Bearer {request.app.state.agent_launch_key}".encode()
-    presented = request.headers.get("authorization", "").encode()
-    if not hmac.compare_digest(presented, expected):
+    key = request.app.state.agent_launch_key
+    bearer = request.headers.get("authorization")
+    if bearer is not None:
+        presented, expected = bearer, f"Bearer {key}"
+    else:
+        # Where opencode's Anthropic provider puts its key.
+        presented, expected = request.headers.get("x-api-key", ""), key
+    if not hmac.compare_digest(presented.encode(), expected.encode()):
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "the agent's launch key is required"
         )

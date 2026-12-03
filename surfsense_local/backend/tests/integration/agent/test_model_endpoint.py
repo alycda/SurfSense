@@ -68,6 +68,27 @@ async def test_a_request_without_the_launch_key_is_refused(
     assert model_server.requests == []
 
 
+async def test_the_launch_key_is_also_read_from_x_api_key(
+    endpoint: Endpoint, model_server: StubModel
+) -> None:
+    """opencode's Anthropic provider sends its key there and no bearer."""
+    select_local(endpoint.sessions)
+
+    held = await endpoint.client.post(
+        ROUTE, json=request(), headers={"x-api-key": endpoint.launch_key}
+    )
+    guessed = await endpoint.client.post(
+        ROUTE, json=request(), headers={"x-api-key": "guessed"}
+    )
+    both = await endpoint.client.post(
+        ROUTE,
+        json=request(),
+        headers={"Authorization": "Bearer guessed", "x-api-key": endpoint.launch_key},
+    )
+
+    assert (held.status_code, guessed.status_code, both.status_code) == (200, 401, 401)
+
+
 async def test_a_local_model_gets_the_turn_under_its_own_name_with_its_tools(
     endpoint: Endpoint, model_server: StubModel
 ) -> None:
