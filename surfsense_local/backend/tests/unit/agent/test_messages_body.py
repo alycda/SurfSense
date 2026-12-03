@@ -112,3 +112,35 @@ def test_only_listed_beta_flags_are_passed_on() -> None:
     )
     assert allowed_betas("mcp-client-2025-11-20") is None
     assert allowed_betas(None) is None
+
+
+def test_a_tool_schema_that_combines_at_the_top_is_sent_without_that() -> None:
+    """Anthropic answers 400 to the whole request for one such tool."""
+    rule = [{"if": {"required": ["a"]}, "then": {"required": ["b"]}}]
+    schema = {
+        "type": "object",
+        "properties": {"a": {"type": "string"}, "b": {"anyOf": [{"type": "string"}]}},
+        "required": ["a"],
+        "allOf": rule,
+        "anyOf": rule,
+        "oneOf": rule,
+    }
+    plain = {"name": "plain", "input_schema": {"type": "object", "properties": {}}}
+    payload = {"tools": [{"name": "feedback", "input_schema": schema}, plain]}
+
+    sent = allowed_body(payload, "claude-opus-5-5")["tools"]
+
+    assert sent[0] == {
+        "name": "feedback",
+        "input_schema": {
+            "type": "object",
+            # below the top, a combinator is the API's to accept
+            "properties": {
+                "a": {"type": "string"},
+                "b": {"anyOf": [{"type": "string"}]},
+            },
+            "required": ["a"],
+        },
+    }
+    assert sent[1] is plain
+    assert "allOf" in schema, "the caller's request is not edited"
