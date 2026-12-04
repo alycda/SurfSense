@@ -1,0 +1,2 @@
+# Skills keep their reference files in references/, which the root .gitignore drops.
+!references/
