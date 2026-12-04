@@ -13,9 +13,11 @@ Step-by-step guides, with videos: [Have the agent write a report or a deck](/doc
 
 The agent searches and reads only the sources ticked in the **Sources** panel, and any you [name with `@`](#name-a-source-with-). Ticks are not a security boundary: [code the agent writes](#code-the-agent-writes) runs with your user's permissions. Under your message the chat shows what it worked from, such as "Working from Plan.pdf" or "Working from 5 sources". Tick a folder to give it everything in that folder.
 
+Each message uses the sources ticked when you send it. Untick a source and the agent can't open it from your next message on, and it is told to set aside what it read from it before, so asking it to do something again won't use that source. Keep a source ticked for as long as you want it used, or name it with `@`.
+
 ## Name a source with @
 
-In an Agentic chat, type `@` in the composer and choose **Sources** or **Artifacts**, or keep typing a name to search both. Pick one and it sits in your message as a chip, which you delete as one piece, and the agent is pointed at it. The agent can read what you name even if it isn't ticked, and it can keep reading it for the rest of that chat. Your ticks in the **Sources** panel don't change.
+In an Agentic chat, type `@` in the composer and choose **Sources** or **Artifacts**, or keep typing a name to search both. Pick one and it sits in your message as a chip, which you delete as one piece, and the agent is pointed at it. The agent can read what you name even if it isn't ticked, and it can keep reading it for the rest of that chat. Your ticks in the **Sources** panel don't change. Naming a source once is how to keep it in reach for a whole chat, such as instructions you want followed every time, without keeping it ticked. Only a **New chat** leaves it behind.
 
 ## Office files and PDFs
 
@@ -129,6 +131,10 @@ The agent can use your connected plugins whenever a request needs them. To point
 If a plugin can't be used, the reply says so above its steps, such as "Couldn’t reach Notes" or "Sign in to Notes again". A plugin step's full result can be saved as a note with **Save to Sources**.
 
 See [Plugins](/docs/v2/plugins) to connect them.
+
+## Compound Engineering
+
+The agent knows Compound Engineering's workflows, such as planning, brainstorming and code review. They need tools the agent doesn't have, such as a terminal and git, so it hands the work to another agent that a plugin can start, with the workflow, what it needs from your sources and what to send back, and then tells you what came back. Without such a plugin, it says so.
 
 ## Office support
 
