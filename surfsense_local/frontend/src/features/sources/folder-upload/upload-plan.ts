@@ -31,6 +31,9 @@ const IGNORED_NAMES = new Set([
   ".ds_store",
   ".obsidian",
   ".trash",
+  // Jupyter's autosaves and Quarto's render cache: copies, not the user's notebooks.
+  ".ipynb_checkpoints",
+  ".quarto",
 ])
 
 // The owner file Office keeps beside a document it has open, `~$plan.docx`:
@@ -38,7 +41,7 @@ const IGNORED_NAMES = new Set([
 // the whole request it is in.
 const OFFICE_OWNER_FILE = /(^|\/)~\$[^/]*$/
 
-function isIgnored(relativePath: string | null) {
+export function isIgnored(relativePath: string | null) {
   return (
     relativePath !== null &&
     (OFFICE_OWNER_FILE.test(relativePath) ||
@@ -49,7 +52,11 @@ function isIgnored(relativePath: string | null) {
 }
 
 /** Splits files into requests the server takes, setting aside what it would refuse. */
-export function planUpload(entries: UploadEntry[]): UploadPlan {
+export function planUpload(
+  entries: UploadEntry[],
+  // Files known to be of no supported kind despite their extension.
+  plainScripts: ReadonlySet<File> = new Set()
+): UploadPlan {
   const plan: UploadPlan = {
     batches: [],
     unsupported: [],
@@ -64,7 +71,7 @@ export function planUpload(entries: UploadEntry[]): UploadPlan {
       plan.ignored += 1
       continue
     }
-    if (!isSupportedSourceFile(file)) {
+    if (!isSupportedSourceFile(file) || plainScripts.has(file)) {
       plan.unsupported.push(file)
       continue
     }

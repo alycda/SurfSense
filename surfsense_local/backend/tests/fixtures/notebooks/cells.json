@@ -1,0 +1,94 @@
+{
+  "ijulia.ipynb": [
+    {
+      "kind": "markdown",
+      "language": "markdown",
+      "source": "# Week 3\n\nEuler: $e^{i\\pi}$",
+      "id": "intro"
+    },
+    {
+      "kind": "code",
+      "language": "julia",
+      "source": "println(42)",
+      "id": "answer"
+    },
+    {
+      "kind": "code",
+      "language": "julia",
+      "source": "using Plots\nplot(sin)",
+      "id": "plot"
+    },
+    {
+      "kind": "code",
+      "language": "julia",
+      "source": "1 ÷ 0",
+      "id": "oops"
+    }
+  ],
+  "outputs.ipynb": [
+    {
+      "kind": "code",
+      "language": "python",
+      "source": "df",
+      "id": "frame"
+    },
+    {
+      "kind": "code",
+      "language": "python",
+      "source": "fig.show()",
+      "id": "plotly"
+    },
+    {
+      "kind": "code",
+      "language": "python",
+      "source": "slider",
+      "id": "widget"
+    },
+    {
+      "kind": "raw",
+      "language": "text",
+      "source": "\\newpage",
+      "id": "raw"
+    }
+  ],
+  "day1.jl": [
+    {
+      "kind": "markdown",
+      "language": "markdown",
+      "source": "# Day 1\n\nThe value of `x` is below.",
+      "id": "0a1b2c3d-0000-4000-8000-000000000001"
+    },
+    {
+      "kind": "code",
+      "language": "julia",
+      "source": "x = 1 + 1",
+      "id": "0a1b2c3d-0000-4000-8000-000000000003"
+    },
+    {
+      "kind": "code",
+      "language": "julia",
+      "source": "y = x * 2",
+      "id": "0a1b2c3d-0000-4000-8000-000000000002"
+    }
+  ],
+  "explore.py": [
+    {
+      "kind": "code",
+      "language": "python",
+      "source": "import marimo as mo",
+      "id": null
+    },
+    {
+      "kind": "markdown",
+      "language": "markdown",
+      "source": "# Exploring\n\nSome **notes**.",
+      "id": null
+    },
+    {
+      "kind": "code",
+      "language": "python",
+      "source": "total = sum(values)\nif total > 10:\n    print(\"big\")",
+      "id": "total"
+    }
+  ]
+}

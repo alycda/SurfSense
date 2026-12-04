@@ -25,6 +25,7 @@ import {
   planUpload,
   type UploadEntry,
 } from "./folder-upload/upload-plan"
+import { findPlainScripts } from "./folder-upload/plain-scripts"
 import { reuseUnchanged } from "./reuse-unchanged"
 import { useTranscriptionPaces } from "./transcription/use-transcription-paces"
 import { describesListed, withProgress } from "./transcription/with-progress"
@@ -397,7 +398,11 @@ export function useSources(workspaceId: number) {
         return
       }
       const fromFolder = entries.some((entry) => entry.relativePath !== null)
-      const plan = planUpload(entries)
+      // A file picked alone still goes up, so the server can say why it is refused.
+      const plan = planUpload(
+        entries,
+        fromFolder ? await findPlainScripts(entries) : undefined
+      )
       const unsupportedNames = plan.unsupported.map((file) => file.name)
       if (plan.batches.length === 0) {
         uploadFailed(

@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 
 from modules.documents.models import Document
+from modules.documents.notebooks.formats import NOTEBOOK_SUFFIXES
 from modules.documents.recordings.kind import is_recording
 from modules.documents.text_files import TEXT_SUFFIXES
 
@@ -20,7 +21,7 @@ def _cost(document: Document) -> tuple[int, int]:
     metadata = document.document_metadata or {}
     if is_recording(document.mime_type):
         kind = 2
-    elif metadata.get("suffix") in TEXT_SUFFIXES:
+    elif metadata.get("suffix") in TEXT_SUFFIXES | NOTEBOOK_SUFFIXES:
         # Read straight off disk, so ready in about a second at any size.
         kind = 0
     else:

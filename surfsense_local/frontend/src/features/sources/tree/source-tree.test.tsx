@@ -583,6 +583,94 @@ describe("source tree", () => {
     ])
   })
 
+  it("skips Jupyter's checkpoints and Quarto's cache in a picked folder", async () => {
+    const { writes } = folderApi()
+    const user = userEvent.setup()
+    render(<TreeHarness />)
+    await screen.findByRole("treeitem", { name: "Research" })
+    const at = (name: string, path: string) => {
+      const file = new File(["{}"], name)
+      Object.defineProperty(file, "webkitRelativePath", { value: path })
+      return file
+    }
+    const notebook = at("a.ipynb", "Course/a.ipynb")
+
+    await user.upload(screen.getByLabelText("Upload a source folder"), [
+      notebook,
+      at("a-checkpoint.ipynb", "Course/.ipynb_checkpoints/a-checkpoint.ipynb"),
+      at("week3.md", "Course/.quarto/week3.md"),
+    ])
+
+    await waitFor(() =>
+      expect(
+        writes.some((write) => write.path === "/workspaces/1/documents/upload")
+      ).toBe(true)
+    )
+    const sent = writes.find(
+      (write) => write.path === "/workspaces/1/documents/upload"
+    )?.body as FormData
+    expect(sent.getAll("files")).toEqual([notebook])
+  })
+
+  it("sets aside a folder's plain scripts and sends its Pluto and marimo notebooks", async () => {
+    const { writes } = folderApi()
+    const user = userEvent.setup()
+    render(<TreeHarness />)
+    await screen.findByRole("treeitem", { name: "Research" })
+    const at = (name: string, path: string, text: string) => {
+      const file = new File([text], name)
+      Object.defineProperty(file, "webkitRelativePath", { value: path })
+      return file
+    }
+    const pluto = at(
+      "day1.jl",
+      "Course/day1.jl",
+      "### A Pluto.jl notebook ###\n\n# ╔═╡ 1\nx = 1\n"
+    )
+    const marimo = at(
+      "explore.py",
+      "Course/explore.py",
+      "import marimo\n\napp = marimo.App()\n"
+    )
+
+    await user.upload(screen.getByLabelText("Upload a source folder"), [
+      pluto,
+      at("setup.py", "Course/setup.py", "from setuptools import setup\n"),
+      marimo,
+      at("solve.jl", "Course/solve.jl", "println(42)\n"),
+    ])
+
+    await waitFor(() =>
+      expect(
+        writes.some((write) => write.path === "/workspaces/1/documents/upload")
+      ).toBe(true)
+    )
+    const sent = writes.find(
+      (write) => write.path === "/workspaces/1/documents/upload"
+    )?.body as FormData
+    expect(sent.getAll("files")).toEqual([pluto, marimo])
+  })
+
+  it("still sends a plain script picked on its own, for the server to say why not", async () => {
+    const { writes } = folderApi()
+    const user = userEvent.setup()
+    render(<TreeHarness />)
+    await screen.findByRole("treeitem", { name: "Research" })
+    const script = new File(["println(42)\n"], "solve.jl")
+
+    await user.upload(screen.getByLabelText("Upload source files"), script)
+
+    await waitFor(() =>
+      expect(
+        writes.some((write) => write.path === "/workspaces/1/documents/upload")
+      ).toBe(true)
+    )
+    const sent = writes.find(
+      (write) => write.path === "/workspaces/1/documents/upload"
+    )?.body as FormData
+    expect(sent.getAll("files")).toEqual([script])
+  })
+
   it("skips the lock file Office keeps beside a document it has open", async () => {
     const { writes } = folderApi()
     render(<TreeHarness />)

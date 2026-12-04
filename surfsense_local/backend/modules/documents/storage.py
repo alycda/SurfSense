@@ -12,6 +12,8 @@ from modules.documents.kindle_books.upload_check import (
     KINDLE_SUFFIXES,
     is_kindle_book,
 )
+from modules.documents.notebooks.formats import NOTEBOOK_MIME_BY_SUFFIX
+from modules.documents.notebooks.upload_check import check_notebook
 
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 10_000
@@ -52,6 +54,8 @@ UPLOAD_MIME_BY_SUFFIX = {
     ".flac": "audio/flac",
     ".ogg": "audio/ogg",
     ".oga": "audio/ogg",
+    # Notebooks, read for their cells; nothing in them is run.
+    **NOTEBOOK_MIME_BY_SUFFIX,
 }
 SUPPORTED_UPLOAD_SUFFIXES = frozenset(UPLOAD_MIME_BY_SUFFIX)
 
@@ -84,6 +88,10 @@ def validate_upload(path: Path, suffix: str) -> str:
         valid = _is_image(path, suffix)
     elif suffix in _AUDIO_SUFFIXES:
         valid = _is_audio(path, suffix)
+    elif suffix in NOTEBOOK_MIME_BY_SUFFIX:
+        valid = _is_utf8_text(path)
+        if valid:
+            check_notebook(path, suffix)
     else:
         raise ValueError(f"{suffix or 'extensionless files'} are not supported")
 

@@ -130,6 +130,8 @@ include = ["api*", "worker*", "modules*", "shared*", "alembic*"]
 [tool.ruff]
 line-length = 88
 target-version = "py312"
+# Notebooks kept as their tools write them: both notebook readers are tested on these bytes.
+extend-exclude = ["tests/fixtures/notebooks"]
 
 [tool.ruff.lint]
 select = [

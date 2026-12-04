@@ -62,6 +62,13 @@ export const SUPPORTED_SOURCE_EXTENSIONS = [
   ".flac",
   ".ogg",
   ".oga",
+  // Notebooks. A .jl or .py goes in only as a Pluto or marimo notebook; the
+  // server reads its content to tell, and refuses any other with the reason.
+  ".ipynb",
+  ".qmd",
+  ".livemd",
+  ".jl",
+  ".py",
 ] as const
 
 export const SOURCE_FILE_ACCEPT = SUPPORTED_SOURCE_EXTENSIONS.join(",")
