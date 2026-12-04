@@ -113,6 +113,11 @@ SKILLS = (
     "surfsense-revisions",
     "surfsense-data",
     "surfsense-pdf",
+    "surfsense-delegate",
+    # Compound Engineering's, vendored beside SurfSense's own.
+    "ce-plan",
+    "ce-work",
+    "lfg",
 )
 ONE_PAGE_PDF = """\
 import os

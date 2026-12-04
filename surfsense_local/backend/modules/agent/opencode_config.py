@@ -63,14 +63,6 @@ PDF_SKILL = "surfsense-pdf"
 HTML_SKILL = "surfsense-html"
 # How to draw a picture, or a set such as a comic, and bind a set into a PDF.
 PICTURES_SKILL = "surfsense-pictures"
-SKILLS = (
-    DOCUMENTS_SKILL,
-    REVISIONS_SKILL,
-    DATA_SKILL,
-    PDF_SKILL,
-    HTML_SKILL,
-    PICTURES_SKILL,
-)
 
 # Denied as permissions, which also leave the tool out of what the model is
 # offered: document scripts reach the runner through a SurfSense tool (ADR 0039),
@@ -85,6 +77,14 @@ DENIED_FOR_GOOD = ("shell", "webfetch", "websearch", "subagent")
 def skills_folder() -> Path:
     """The shipped skills, inside the API's own files when frozen too."""
     return Path(files("modules.agent").joinpath("skills"))
+
+
+def shipped_skills(skills: Path) -> list[str]:
+    """Every skill the app ships, allowed by name: SurfSense's own and the
+    Compound Engineering set vendored beside them (compound-engineering.json)."""
+    return sorted(
+        skill.name for skill in skills.iterdir() if (skill / "SKILL.md").is_file()
+    )
 
 
 def tool_output_folder(agent_dir: Path) -> Path:
@@ -133,7 +133,7 @@ def _permissions(
         ),
         # Not opencode's built-in skills, nor any the user installed for their own opencode.
         _rule("skill", "*", "deny"),
-        *(_rule("skill", name, "allow") for name in SKILLS),
+        *(_rule("skill", name, "allow") for name in shipped_skills(skills)),
         *(_rule("skill", skill.name, "allow") for skill in job_skills),
     ]
 

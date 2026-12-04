@@ -124,9 +124,11 @@ def api_inputs() -> tuple[list, list, list]:
     datas += collect_data_files("modules.chat", includes=["prompts/*.md"])
     # So is the agent's, which the API writes into opencode's configuration, and
     # its skills folder, which that configuration points opencode at by path: each
-    # skill's files beside its SKILL.md too, its examples included.
+    # skill's files beside its SKILL.md too, its examples included. Compound
+    # Engineering's skills carry scripts a delegate agent runs, so .py goes too.
+    datas += collect_data_files("modules.agent", includes=["prompts/*.md"])
     datas += collect_data_files(
-        "modules.agent", includes=["prompts/*.md", "skills/**/*.md"]
+        "modules.agent", include_py_files=True, includes=["skills/**/*"]
     )
 
     # uvicorn loads its loop, protocol, and lifespan implementations by string.

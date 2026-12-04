@@ -12,6 +12,7 @@ import pytest
 from modules.agent.opencode_config import (
     AgentSetup,
     declares_image_input,
+    skills_folder,
     write_opencode_config,
 )
 
@@ -221,6 +222,39 @@ def test_only_surfsenses_own_skills_load_from_the_shipped_folder(
     assert "-opencode.skill" in config["plugins"]
 
 
+def _shipped_skills(folder: Path) -> list[Path]:
+    return sorted(skill for skill in folder.iterdir() if (skill / "SKILL.md").is_file())
+
+
+def test_compound_engineerings_skills_ship_and_load_beside_surfsenses(
+    tmp_path: Path,
+) -> None:
+    """The agent hands a delegate agent the process it should follow, so every
+    skill the app ships loads, Compound Engineering's whole set included."""
+    path = tmp_path / "opencode.json"
+    write_opencode_config(path, setup())
+
+    config = written(path)
+    (skills,) = config["skills"]
+    shipped = [skill.name for skill in _shipped_skills(Path(skills))]
+    assert {"ce-brainstorm", "ce-plan", "ce-work", "ce-code-review", "lfg"} <= set(
+        shipped
+    )
+    rules = config["permissions"]
+    for name in shipped:
+        assert _decides(rules, "skill", name) == "allow", name
+    assert _decides(rules, "skill", "customize-opencode") == "deny"
+
+
+def test_each_shipped_skill_is_named_as_its_folder() -> None:
+    """opencode loads a skill by the name in its SKILL.md and the permission allows
+    it by its folder's; a vendored skill renamed upstream must not drop out."""
+    for skill in _shipped_skills(skills_folder()):
+        head = (skill / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+        names = re.findall(r"^name:\s*['\"]?([^'\"\n]+?)['\"]?\s*$", head, re.M)
+        assert names == [skill.name], skill.name
+
+
 def test_outside_its_folder_the_agent_reads_only_the_skills_and_long_output(
     tmp_path: Path,
 ) -> None:
@@ -365,6 +399,21 @@ def test_the_prompt_asks_for_no_shell(tmp_path: Path) -> None:
     prompt = config["agents"][config["default_agent"]]["system"]
     assert "shell command" not in prompt.lower()
     assert "approve" not in prompt.lower()
+
+
+def test_the_prompt_hands_compound_engineering_work_to_a_delegate(
+    tmp_path: Path,
+) -> None:
+    """Its skills assume a shell, git and subagents the agent lacks, so it learns the
+    process from the skill and passes the skill on with the work."""
+    path = tmp_path / "opencode.json"
+    write_opencode_config(path, setup())
+
+    config = written(path)
+    prompt = config["agents"][config["default_agent"]]["system"]
+    assert "`surfsense-delegate` skill" in prompt
+    skill = (skills_folder() / "surfsense-delegate" / "SKILL.md").read_text()
+    assert "delegate agent" in skill
 
 
 @pytest.mark.parametrize("route", ["chat_completions", "responses"])
