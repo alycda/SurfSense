@@ -45,7 +45,7 @@ A file dropped onto a folder in the panel goes into that folder.
 | Recordings | `.wav`, `.mp3`, `.flac`, `.ogg` (Ogg Vorbis), `.oga` |
 | Notebooks | `.ipynb` (Jupyter), `.qmd` (Quarto), `.livemd` (Livebook), `.jl` (Pluto.jl), `.py` (marimo) |
 
-The file's contents must match its extension. Older Office formats (`.doc`, `.ppt`, `.xls`) are not read: save them in the newer format first. A `.jl` or `.py` file is added only when it is a Pluto.jl or marimo notebook, and a Jupyter notebook must be in the current notebook format (version 4).
+The file's contents must match its extension. Older Office formats (`.doc`, `.ppt`, `.xls`) are not read: save them in the newer format first. A `.jl` or `.py` file is added only when it is a Pluto.jl or marimo notebook; in a folder you add, other Julia and Python files are skipped like any unsupported file, and a Jupyter notebook must be in the current notebook format (version 4).
 
 <Callout type="info">
   A MOBI or AZW3 book with DRM, and a KFX book (Amazon's newer format, often
