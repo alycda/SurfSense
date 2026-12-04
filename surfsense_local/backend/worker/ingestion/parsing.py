@@ -9,6 +9,7 @@ import psutil
 
 from modules.documents.kindle_books.upload_check import KINDLE_SUFFIXES
 from modules.documents.models import Document, DocumentType
+from modules.documents.notebooks.formats import NOTEBOOK_SUFFIXES
 from modules.documents.original_file import original_path
 from modules.documents.recordings.kind import is_recording
 from modules.documents.text_files import TEXT_SUFFIXES
@@ -19,6 +20,7 @@ from worker.ingestion.figures.store import keep_figures
 from worker.ingestion.figures.word_figures_pass import leave_figures_to_the_pass
 from worker.ingestion.html_line_breaks import HTML_SUFFIXES, without_left_breaks
 from worker.ingestion.image_page import IMAGE_SUFFIXES, as_page
+from worker.ingestion.notebooks.reading import notebook_markdown
 from worker.ingestion.parser_pack import missing_parser_folders, parser_dir
 from worker.ingestion.scan_ocr.images import image_markdown
 from worker.ingestion.slideless_deck import describe_slideless_deck
@@ -58,6 +60,8 @@ def _markdown_from(path: Path) -> str:
     suffix = path.suffix.lower()
     if suffix in TEXT_SUFFIXES:
         return path.read_text(encoding="utf-8", errors="replace")
+    if suffix in NOTEBOOK_SUFFIXES:
+        return notebook_markdown(path)
     if suffix == ".docx" and (markdown := markdown_without_docling(path)) is not None:
         # Its figures come from the figures-only pass, which still asks Docling.
         leave_figures_to_the_pass(path)

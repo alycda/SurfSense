@@ -583,6 +583,35 @@ describe("source tree", () => {
     ])
   })
 
+  it("skips Jupyter's checkpoints and Quarto's cache in a picked folder", async () => {
+    const { writes } = folderApi()
+    const user = userEvent.setup()
+    render(<TreeHarness />)
+    await screen.findByRole("treeitem", { name: "Research" })
+    const at = (name: string, path: string) => {
+      const file = new File(["{}"], name)
+      Object.defineProperty(file, "webkitRelativePath", { value: path })
+      return file
+    }
+    const notebook = at("a.ipynb", "Course/a.ipynb")
+
+    await user.upload(screen.getByLabelText("Upload a source folder"), [
+      notebook,
+      at("a-checkpoint.ipynb", "Course/.ipynb_checkpoints/a-checkpoint.ipynb"),
+      at("week3.md", "Course/.quarto/week3.md"),
+    ])
+
+    await waitFor(() =>
+      expect(
+        writes.some((write) => write.path === "/workspaces/1/documents/upload")
+      ).toBe(true)
+    )
+    const sent = writes.find(
+      (write) => write.path === "/workspaces/1/documents/upload"
+    )?.body as FormData
+    expect(sent.getAll("files")).toEqual([notebook])
+  })
+
   it("skips the lock file Office keeps beside a document it has open", async () => {
     const { writes } = folderApi()
     render(<TreeHarness />)

@@ -45,6 +45,11 @@ def test_the_public_allowlist_is_deliberately_small() -> None:
         ".flac",
         ".ogg",
         ".oga",
+        ".ipynb",
+        ".qmd",
+        ".livemd",
+        ".jl",
+        ".py",
     } == SUPPORTED_UPLOAD_SUFFIXES
 
 
@@ -279,4 +284,61 @@ def test_ogg_opus_is_refused_until_its_decoder_ships(
     upload.write_bytes((AUDIO / "tone-opus.ogg").read_bytes())
 
     with pytest.raises(ValueError, match=r"^Opus support comes in a later update$"):
+        validate_upload(upload, suffix)
+
+
+NOTEBOOKS = Path(__file__).resolve().parents[2] / "fixtures" / "notebooks"
+
+
+@pytest.mark.parametrize(
+    ("name", "mime"),
+    [
+        ("ijulia.ipynb", "application/x-ipynb+json"),
+        ("week3.qmd", "text/x-quarto"),
+        ("intro.livemd", "text/x-livebook"),
+        ("day1.jl", "text/x-pluto"),
+        ("explore.py", "text/x-marimo"),
+    ],
+)
+def test_each_notebook_format_gets_its_own_type(name: str, mime: str) -> None:
+    """The viewer registry picks a notebook's viewer by this type alone."""
+    path = NOTEBOOKS / name
+
+    assert validate_upload(path, path.suffix) == mime
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        ("{ not json", "isn't valid JSON"),
+        ('{"nbformat": 3, "worksheets": []}', "nbformat 4"),
+        ('{"nbformat": 5, "cells": []}', "nbformat 4"),
+    ],
+)
+def test_a_notebook_that_is_not_nbformat_4_json_is_refused_with_why(
+    tmp_path: Path, content: str, reason: str
+) -> None:
+    """The rest of the batch still goes in; this file is listed with the reason."""
+    upload = tmp_path / "broken.ipynb"
+    upload.write_text(content, encoding="utf-8")
+
+    with pytest.raises(ValueError, match=reason):
+        validate_upload(upload, ".ipynb")
+
+
+@pytest.mark.parametrize(
+    ("suffix", "content", "reason"),
+    [
+        (".jl", "println(1)\n", "Pluto.jl notebook"),
+        (".py", "import marimo\nprint(1)\n", "marimo notebook"),
+    ],
+)
+def test_plain_julia_and_python_files_stay_refused(
+    tmp_path: Path, suffix: str, content: str, reason: str
+) -> None:
+    """Only a notebook is added; a script is not reclassified as one."""
+    upload = tmp_path / f"2015-12-01{suffix}"
+    upload.write_text(content, encoding="utf-8")
+
+    with pytest.raises(ValueError, match=reason):
         validate_upload(upload, suffix)

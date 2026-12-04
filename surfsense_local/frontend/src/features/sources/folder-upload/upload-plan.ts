@@ -31,6 +31,9 @@ const IGNORED_NAMES = new Set([
   ".ds_store",
   ".obsidian",
   ".trash",
+  // Jupyter's autosaves and Quarto's render cache: copies, not the user's notebooks.
+  ".ipynb_checkpoints",
+  ".quarto",
 ])
 
 // The owner file Office keeps beside a document it has open, `~$plan.docx`:
