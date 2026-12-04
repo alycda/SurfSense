@@ -1,15 +1,15 @@
 ---
 name: surfsense-delegate
-description: Hand a Compound Engineering workflow (a ce-* skill, lfg, afg or wtf) to a delegate agent started through a plugin tool, with the skill, the sources it needs and the result to return. Load it before acting on any of those skills.
+description: Hand a Compound Engineering workflow (a ce-* skill, lfg, afg or wtf) to a delegate agent started through a plugin tool, with the skill, the sources it needs and the result to return. Lists every Compound Engineering skill; load it before acting on any of them.
 ---
 
 # Handing Compound Engineering work to a delegate agent
 
-Compound Engineering's skills ship beside SurfSense's, but they are written for an agent with a shell, git, subagents and a whole repository. You have none of those, so you are the orchestrator: you learn the process from the skill, brief a delegate agent that can run it, and bring its result back to the user.
+Compound Engineering's skills ship with SurfSense, unlisted to save room, and are written for an agent with a shell, git, subagents and a whole repository. You have none of those, so you are the orchestrator: you learn the process from the skill, brief a delegate agent that can run it, and bring its result back to the user.
 
 ## Steps
 
-1. **Pick the skill.** Load the Compound Engineering skill that fits the request. Read its `SKILL.md`; open a file beside it only when the brief needs it. `compound-engineering.json`, in the skills folder, names the version that ships.
+1. **Pick the skill.** Read `compound-engineering.md` beside this file: one line per Compound Engineering skill, what it is for, and the path of its `SKILL.md` from this skill's folder. Read the one that fits with `read`; a file it names, such as `references/…`, is beside that `SKILL.md`, and you open it only when the brief needs it. `../compound-engineering/compound-engineering.json` names the version that ships.
 2. **Find the delegate.** Use a plugin tool that starts an agent, such as `agent_start`; its description says where the agent runs and what it costs. When no plugin can start one, tell the user and stop. Do not carry out the skill's steps yourself.
 3. **Write the brief.** The delegate cannot see the user's sources or this thread, so the brief carries everything:
    - the goal, in the user's words;

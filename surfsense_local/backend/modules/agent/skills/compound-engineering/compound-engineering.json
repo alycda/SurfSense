@@ -2,7 +2,6 @@
   "source": "https://github.com/EveryInc/compound-engineering-plugin",
   "version": "3.40.0",
   "commit": "fc5b828b43fb",
-  "license": "compound-engineering.LICENSE",
   "skills": [
     "afg",
     "ce-babysit-pr",

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from modules.agent.engines.claude_code.skills_plugin import build_skills_plugin
+from modules.agent.opencode_config import skills_folder
 
 pytestmark = pytest.mark.unit
 
@@ -49,3 +50,13 @@ def test_a_rebuild_drops_a_skill_that_is_gone(tmp_path: Path) -> None:
     assert not (
         plugin.skills / "surfsense-documents" / "reference" / "styles.md"
     ).exists()
+
+
+def test_compound_engineering_is_copied_but_not_listed(tmp_path: Path) -> None:
+    """Claude Code lists a plugin's skills one folder down, so the vendored set,
+    a folder deeper, costs nothing a turn and stays readable from the index."""
+    plugin = build_skills_plugin(skills_folder(), tmp_path / "plugin")
+
+    assert "surfsense:surfsense-delegate" in plugin.names
+    assert not any(name.startswith("surfsense:ce-") for name in plugin.names)
+    assert (plugin.skills / "compound-engineering" / "ce-plan" / "SKILL.md").is_file()

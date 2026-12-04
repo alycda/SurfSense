@@ -226,24 +226,40 @@ def _shipped_skills(folder: Path) -> list[Path]:
     return sorted(skill for skill in folder.iterdir() if (skill / "SKILL.md").is_file())
 
 
-def test_compound_engineerings_skills_ship_and_load_beside_surfsenses(
+def test_compound_engineering_ships_unlisted_and_readable_from_its_index(
     tmp_path: Path,
 ) -> None:
-    """The agent hands a delegate agent the process it should follow, so every
-    skill the app ships loads, Compound Engineering's whole set included."""
+    """Listing every Compound Engineering skill cost about 12,000 characters a turn.
+    Only SurfSense's own are listed; the delegate skill's index names each of the
+    rest by a path the agent may read."""
     path = tmp_path / "opencode.json"
     write_opencode_config(path, setup())
 
     config = written(path)
     (skills,) = config["skills"]
-    shipped = [skill.name for skill in _shipped_skills(Path(skills))]
-    assert {"ce-brainstorm", "ce-plan", "ce-work", "ce-code-review", "lfg"} <= set(
-        shipped
-    )
+    skills = Path(skills)
     rules = config["permissions"]
-    for name in shipped:
+    listed = [skill.name for skill in _shipped_skills(skills)]
+    assert "surfsense-delegate" in listed
+    assert all(name.startswith("surfsense-") for name in listed), listed
+    for name in listed:
         assert _decides(rules, "skill", name) == "allow", name
-    assert _decides(rules, "skill", "customize-opencode") == "deny"
+    for name in ("ce-plan", "lfg", "customize-opencode"):
+        assert _decides(rules, "skill", name) == "deny", name
+
+    vendored = skills / "compound-engineering"
+    record = json.loads((vendored / "compound-engineering.json").read_text())
+    index = (skills / "surfsense-delegate" / "compound-engineering.md").read_text()
+    assert {"ce-plan", "ce-work", "lfg"} <= set(record["skills"])
+    for name in record["skills"]:
+        relative = f"../compound-engineering/{name}/SKILL.md"
+        assert f"`{relative}`" in index, name
+        skill = (skills / "surfsense-delegate" / relative).resolve()
+        assert skill.is_file(), name
+        assert (
+            _decides(rules, "external_directory", skill.parent.as_posix() + "/*")
+            == "allow"
+        ), name
 
 
 def test_each_shipped_skill_is_named_as_its_folder() -> None:

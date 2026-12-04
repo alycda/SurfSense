@@ -114,11 +114,9 @@ SKILLS = (
     "surfsense-data",
     "surfsense-pdf",
     "surfsense-delegate",
-    # Compound Engineering's, vendored beside SurfSense's own.
-    "ce-plan",
-    "ce-work",
-    "lfg",
 )
+# Vendored, and read through surfsense-delegate's index rather than listed.
+UNLISTED_SKILLS = ("ce-plan", "ce-work", "lfg")
 ONE_PAGE_PDF = """\
 import os
 from reportlab.pdfgen import canvas
@@ -159,6 +157,8 @@ async def test_on_a_plan_the_agent_keeps_its_file_tools_and_sees_the_pages_it_ma
     # 2.x sends the system prompt, and the skills it lists, as `instructions`.
     for skill in SKILLS:
         assert f"<name>{skill}</name>" in offered["instructions"], skill
+    for skill in UNLISTED_SKILLS:
+        assert f"<name>{skill}</name>" not in offered["instructions"], skill
     [output] = [
         item for item in answered["input"] if item.get("type") == "function_call_output"
     ]
