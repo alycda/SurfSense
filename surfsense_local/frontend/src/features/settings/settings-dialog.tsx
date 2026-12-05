@@ -107,7 +107,7 @@ function GeneralSettings({
           "Manage how SurfSense looks and behaves on this device.",
       })}
     >
-      <div className="flex items-center justify-between gap-8">
+      <div className="flex items-center justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
         <div className="flex flex-col gap-1">
           <h3 className="text-sm font-medium">
             {intl.formatMessage({
@@ -124,7 +124,7 @@ function GeneralSettings({
         </div>
         <AppearanceToggle />
       </div>
-      <div className="mt-8 flex items-center justify-between gap-8">
+      <div className="mt-8 flex items-center justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
         <div className="flex flex-col gap-1">
           <h3 id="settings-general-language" className="text-sm font-medium">
             {intl.formatMessage({
@@ -145,7 +145,7 @@ function GeneralSettings({
           className="w-40"
         />
       </div>
-      <div className="mt-8 flex items-center justify-between gap-8">
+      <div className="mt-8 flex items-center justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
         <div className="flex flex-col gap-1">
           <h3
             id="settings-general-reduce-motion"
@@ -168,7 +168,7 @@ function GeneralSettings({
           className="w-40"
         />
       </div>
-      <div className="mt-8 flex items-center justify-between gap-8">
+      <div className="mt-8 flex items-center justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-1">
             <h3 className="text-sm font-medium text-balance">
@@ -255,6 +255,10 @@ function settingsSections(licensing: boolean) {
       (section.id !== "license" || licensing) &&
       (section.id !== "storage" || window.surfsense?.storage !== undefined)
   )
+}
+
+function intoView(node: HTMLElement | null) {
+  node?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
 }
 
 const GROUP_LABELS: Record<SettingsNavItem["group"], () => string> = {
@@ -397,7 +401,7 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-192 max-h-[calc(100vh-2rem)] min-h-0 w-5xl gap-0 overflow-hidden rounded-2xl p-0 shadow-xl select-none sm:max-w-[calc(100%-2rem)]">
+      <DialogContent className="h-192 max-h-[calc(100dvh-2rem)] min-h-0 w-5xl gap-0 overflow-hidden rounded-2xl p-0 shadow-xl select-none max-md:max-h-[calc(100dvh-1rem)] max-md:max-w-[calc(100%-1rem)] sm:max-w-[calc(100%-2rem)]">
         <DialogHeader className="sr-only">
           <DialogTitle>
             {intl.formatMessage({
@@ -413,22 +417,26 @@ export function SettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid h-full min-h-0 grid-cols-[auto_minmax(0,1fr)]">
-          <aside className="min-h-0 w-50 overflow-y-auto overscroll-contain border-r bg-sidebar p-3 text-sidebar-foreground">
+        {/* On a phone the sections are one strip across the top, scrolled sideways. */}
+        <div className="grid h-full min-h-0 grid-cols-[auto_minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] max-md:grid-rows-[auto_minmax(0,1fr)]">
+          <aside className="min-h-0 w-50 overflow-y-auto overscroll-contain border-r bg-sidebar p-3 text-sidebar-foreground max-md:mr-10 max-md:flex max-md:w-auto max-md:gap-0.5 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:border-r-0 max-md:border-b max-md:p-2">
             {(Object.keys(GROUP_LABELS) as SettingsNavItem["group"][]).map(
               (group, index) => (
-                <div key={group} className={cn(index > 0 && "mt-3")}>
+                <div
+                  key={group}
+                  className={cn("max-md:contents", index > 0 && "mt-3")}
+                >
                   <p
                     id={`settings-nav-${group}`}
                     className={cn(
-                      "px-2 pb-1.5 text-xs font-medium text-muted-foreground",
+                      "px-2 pb-1.5 text-xs font-medium text-muted-foreground max-md:sr-only",
                       index === 0 ? "pt-5" : "pt-2"
                     )}
                   >
                     {GROUP_LABELS[group]()}
                   </p>
                   <nav
-                    className="flex flex-col gap-0.5"
+                    className="flex flex-col gap-0.5 max-md:contents"
                     aria-labelledby={`settings-nav-${group}`}
                   >
                     {sections
@@ -443,11 +451,13 @@ export function SettingsDialog({
                             type="button"
                             variant="ghost"
                             className={cn(
-                              "h-8 w-full justify-start rounded-lg",
+                              "h-8 w-full justify-start rounded-lg max-md:w-auto max-md:shrink-0",
                               selected &&
                                 "bg-sidebar-accent text-sidebar-accent-foreground"
                             )}
                             aria-current={selected ? "page" : undefined}
+                            // In the phone's strip the chosen one may be off to a side.
+                            ref={selected ? intoView : undefined}
                             onClick={() => onSectionChange(section.id)}
                           >
                             <Icon />

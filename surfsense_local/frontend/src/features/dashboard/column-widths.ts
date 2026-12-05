@@ -48,26 +48,30 @@ export function askedWidth(width: ColumnWidth, wide: boolean) {
 /**
  * The widths the columns get in a section this wide (null before it is
  * measured), so the chat keeps its minimum. The sidebar gives way first, as
- * a widened preview always has; neither goes below its own minimum.
+ * a widened preview always has, then the pane for what is inspected, on a
+ * window wide enough to have one; none goes below its own minimum.
  */
 export function fitColumns(
   sectionWidth: number | null,
   sidebar: number,
-  rightPanel: number
-): { sidebar: number; rightPanel: number } {
-  if (sectionWidth === null) return { sidebar, rightPanel }
-  let over = sidebar + rightPanel - (sectionWidth - CHAT_MIN_WIDTH)
-  const sidebarCut = clamp(over, 0, Math.max(0, sidebar - SIDEBAR_LIMITS.min))
-  over -= sidebarCut
-  const rightPanelCut = clamp(
-    over,
-    0,
-    Math.max(0, rightPanel - RIGHT_PANEL_LIMITS.min)
-  )
-  return {
-    sidebar: sidebar - sidebarCut,
-    rightPanel: rightPanel - rightPanelCut,
+  rightPanel: number,
+  detail = 0
+): { sidebar: number; rightPanel: number; detail: number } {
+  if (sectionWidth === null) return { sidebar, rightPanel, detail }
+  let over = sidebar + rightPanel + detail - (sectionWidth - CHAT_MIN_WIDTH)
+  const cut = (width: number, min: number) => {
+    const taken = clamp(over, 0, Math.max(0, width - min))
+    over -= taken
+    return width - taken
   }
+  const fitted = {
+    sidebar: cut(sidebar, SIDEBAR_LIMITS.min),
+    detail: 0,
+    rightPanel,
+  }
+  fitted.detail = cut(detail, RIGHT_PANEL_LIMITS.min)
+  fitted.rightPanel = cut(rightPanel, RIGHT_PANEL_LIMITS.min)
+  return fitted
 }
 
 /**

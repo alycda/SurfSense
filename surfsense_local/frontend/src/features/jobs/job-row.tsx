@@ -100,7 +100,7 @@ export function JobRowItem({
   const available = row.kind === "available"
   return (
     <li className="flex flex-col gap-3 rounded-lg border p-4">
-      <div className="flex items-start justify-between gap-6">
+      <div className="flex items-start justify-between gap-6 max-md:flex-col max-md:gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="text-sm font-medium text-balance">{row.name}</h3>
           {row.description ? (

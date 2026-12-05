@@ -304,6 +304,7 @@
   "chat_thread_panel_rename_label": "Cambiar nombre",
   "chat_thread_panel_untitled_label": "Nuevo chat",
   "chat_viewport_scroll_to_latest_aria": "Ir al último mensaje",
+  "dashboard_detail_pane_resize_aria": "Cambiar el tamaño de la vista previa",
   "dashboard_footer_guides_button": "Guías y videos",
   "dashboard_footer_license_active_status": "Licencia activa",
   "dashboard_footer_license_clock_status": "Hora incorrecta",

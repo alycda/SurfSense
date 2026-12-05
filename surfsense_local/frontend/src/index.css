@@ -188,10 +188,21 @@
     @apply font-sans antialiased;
   }
   #root {
-    height: 100svh;
+    /* Dynamic, so a phone's browser bar sliding away leaves no strip under the app. */
+    height: 100dvh;
     /* Base UI's setup: the app's own z-indexes stay below every portaled popup,
        which then stack by the order they opened. */
     isolation: isolate;
+  }
+}
+
+/* iOS zooms the page into any focused field set smaller than 16 px. */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: 16px;
   }
 }
 

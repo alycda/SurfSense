@@ -15,7 +15,7 @@ export function UsageSection({
   const titleId = useId()
   return (
     <section aria-labelledby={titleId}>
-      <div className="flex items-start justify-between gap-8">
+      <div className="flex items-start justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
         <div className="flex flex-col gap-1">
           <h3 id={titleId} className="text-sm font-medium">
             {title}

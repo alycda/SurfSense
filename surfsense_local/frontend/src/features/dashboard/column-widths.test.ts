@@ -41,10 +41,12 @@ describe("column widths", () => {
     expect(fitColumns(null, 560, 640)).toEqual({
       sidebar: 560,
       rightPanel: 640,
+      detail: 0,
     })
     expect(fitColumns(1214, 272, 400)).toEqual({
       sidebar: 272,
       rightPanel: 400,
+      detail: 0,
     })
   })
 
@@ -53,18 +55,49 @@ describe("column widths", () => {
     expect(fitColumns(1214, 560, 400)).toEqual({
       sidebar: 294,
       rightPanel: 400,
+      detail: 0,
     })
     expect(fitColumns(1214, 560, 640)).toEqual({
       sidebar: 272,
       rightPanel: 422,
+      detail: 0,
     })
     // Too narrow for both minimums: neither goes below its own.
     expect(fitColumns(1000, 560, 640)).toEqual({
       sidebar: 272,
       rightPanel: 400,
+      detail: 0,
     })
     // A collapsed right panel takes nothing.
-    expect(fitColumns(1214, 560, 0)).toEqual({ sidebar: 560, rightPanel: 0 })
+    expect(fitColumns(1214, 560, 0)).toEqual({
+      sidebar: 560,
+      rightPanel: 0,
+      detail: 0,
+    })
+  })
+
+  it("fits a pane for what is inspected, narrowing it after the sidebar and before the right panel", () => {
+    // 2000 - 520 leaves 1480 for the three.
+    expect(fitColumns(2000, 272, 400, 560)).toEqual({
+      sidebar: 272,
+      rightPanel: 400,
+      detail: 560,
+    })
+    expect(fitColumns(2000, 560, 400, 800)).toEqual({
+      sidebar: 280,
+      rightPanel: 400,
+      detail: 800,
+    })
+    expect(fitColumns(2000, 560, 640, 800)).toEqual({
+      sidebar: 272,
+      rightPanel: 640,
+      detail: 568,
+    })
+    expect(fitColumns(1500, 560, 640, 800)).toEqual({
+      sidebar: 272,
+      rightPanel: 400,
+      detail: 400,
+    })
   })
 
   it("lets an edge drag between the column's limits and no further than the room the chat leaves", () => {

@@ -376,7 +376,7 @@ export function LicenseSettings() {
       ) : null}
 
       {status?.state === "none" ? (
-        <div className="flex items-start justify-between gap-8">
+        <div className="flex items-start justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
           <div className="flex flex-col gap-2">
             <p className="text-sm text-pretty text-muted-foreground">
               {intl.formatMessage({
@@ -408,7 +408,7 @@ export function LicenseSettings() {
       ) : null}
 
       {status && status.state !== "none" ? (
-        <div className="flex items-start justify-between gap-8">
+        <div className="flex items-start justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-medium text-balance">

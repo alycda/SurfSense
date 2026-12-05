@@ -27,7 +27,7 @@ function FolderRow({
 }) {
   const busy = planning !== null
   return (
-    <div className="flex items-start justify-between gap-8">
+    <div className="flex items-start justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className="text-sm font-medium">{title}</h3>
         <p className="text-sm text-pretty text-muted-foreground">{body}</p>

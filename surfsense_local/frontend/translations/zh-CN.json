@@ -304,6 +304,7 @@
   "chat_thread_panel_rename_label": "重命名",
   "chat_thread_panel_untitled_label": "新对话",
   "chat_viewport_scroll_to_latest_aria": "滚动到最新消息",
+  "dashboard_detail_pane_resize_aria": "调整预览宽度",
   "dashboard_footer_guides_button": "指南和视频",
   "dashboard_footer_license_active_status": "许可证有效",
   "dashboard_footer_license_clock_status": "时钟不准",

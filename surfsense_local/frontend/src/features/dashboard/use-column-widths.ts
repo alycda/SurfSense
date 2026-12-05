@@ -24,9 +24,10 @@ const LIMITS: Record<ResizableColumn, ColumnLimits> = {
 }
 
 /**
- * The dashboard's two resizable columns: the widths the user chose, fitted
- * to the section that holds them and the chat, and what each edge needs to
- * drag them.
+ * The dashboard's resizable columns: the widths the user chose, fitted to
+ * the section that holds them and the chat, and what each edge needs to drag
+ * them. `detail` is the pane a wide window gives what is inspected, at the
+ * right panel's wide width, which the panel itself then never takes.
  */
 export function useColumnWidths(
   sectionRef: RefObject<HTMLElement | null>,
@@ -35,6 +36,7 @@ export function useColumnWidths(
     sidebarWide,
     rightPanelOpen,
     rightPanelWide,
+    detailOpen = false,
   }: {
     sidebarOpen: boolean
     // Showing a source preview.
@@ -42,6 +44,7 @@ export function useColumnWidths(
     rightPanelOpen: boolean
     // Showing an inspected citation or artifact.
     rightPanelWide: boolean
+    detailOpen?: boolean
   }
 ) {
   const [sectionWidth, setSectionWidth] = useState<number | null>(null)
@@ -83,15 +86,23 @@ export function useColumnWidths(
   }
   const sidebarAsked = askedWidth(widths.sidebar, sidebarWide)
   const rightPanelAsked = askedWidth(widths.rightPanel, rightPanelWide)
+  const detailAsked = widths.rightPanel.wide
   const shown = fitColumns(
     sectionWidth,
     sidebarOpen ? sidebarAsked : 0,
-    rightPanelOpen ? rightPanelAsked : 0
+    rightPanelOpen ? rightPanelAsked : 0,
+    detailOpen ? detailAsked : 0
   )
 
-  const edge = (column: ResizableColumn, other: number) => {
+  const edge = (
+    column: ResizableColumn,
+    other: number,
+    pane: "column" | "detail" = "column"
+  ) => {
+    const detail = pane === "detail"
     // Dragging a wide view resizes it, never the width the column rests at.
-    const field = wide[column] ? "wide" : "rest"
+    const field = detail || wide[column] ? "wide" : "rest"
+    const value = detail ? shown.detail : shown[column]
     const resize = (width: number) =>
       setWidths((current) => ({
         ...current,
@@ -102,14 +113,15 @@ export function useColumnWidths(
       writeColumnWidth(column, { ...widths[column], [field]: width })
     }
     return {
-      value: shown[column],
+      value,
       ...dragRange({
         limits: LIMITS[column],
-        width: widths[column],
-        wide: wide[column],
+        // Beside the panel, the pane's floor is the column's own, not the panel's width.
+        width: detail ? { ...widths[column], rest: 0 } : widths[column],
+        wide: detail || wide[column],
         room:
           sectionWidth === null ? null : sectionWidth - CHAT_MIN_WIDTH - other,
-        shown: shown[column],
+        shown: value,
       }),
       onValueChange: resize,
       onValueCommitted: keep,
@@ -125,12 +137,17 @@ export function useColumnWidths(
       open: sidebarOpen,
       // Closed, the sidebar keeps the width it floats and opens at.
       width: sidebarOpen ? shown.sidebar : sidebarAsked,
-      edge: edge("sidebar", shown.rightPanel),
+      edge: edge("sidebar", shown.rightPanel + shown.detail),
     },
     rightPanel: {
       // Closed, the rail keeps the width it will open at.
       width: rightPanelOpen ? shown.rightPanel : rightPanelAsked,
-      edge: edge("rightPanel", shown.sidebar),
+      edge: edge("rightPanel", shown.sidebar + shown.detail),
+    },
+    detail: {
+      // Closed, the pane keeps the width it will open at.
+      width: detailOpen ? shown.detail : detailAsked,
+      edge: edge("rightPanel", shown.sidebar + shown.rightPanel, "detail"),
     },
   }
 }

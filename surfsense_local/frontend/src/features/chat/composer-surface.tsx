@@ -17,7 +17,10 @@ export type ComposerPlacement = "center" | "bottom"
 export function ComposerColumn({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className={cn("relative mx-auto w-full max-w-2xl", className)}
+      className={cn(
+        "@container/composer-column relative mx-auto w-full max-w-2xl",
+        className
+      )}
       {...props}
     />
   )
@@ -38,7 +41,7 @@ export function ComposerBox({
         // No top padding: text scrolls up to the border, not to a strip above
         // it, and holds that space in its own padding instead.
         className: cn(
-          "relative rounded-2xl border bg-card px-1.5 pb-1.5 shadow-sm",
+          "@container/composer relative rounded-2xl border bg-card px-1.5 pb-1.5 shadow-sm",
           placement === "bottom" && "flex items-end gap-2",
           className
         ),

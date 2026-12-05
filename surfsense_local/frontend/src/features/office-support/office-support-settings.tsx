@@ -196,7 +196,7 @@ function OfficeState({
   }
   if (ON.has(office.state)) {
     return (
-      <div className="flex items-center justify-between gap-8">
+      <div className="flex items-center justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="text-sm font-medium">
             {intl.formatMessage(
@@ -239,7 +239,7 @@ function OfficeState({
     )
   }
   return (
-    <div className="flex items-center justify-between gap-8">
+    <div className="flex items-center justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className="text-sm font-medium">
           {intl.formatMessage({
@@ -287,7 +287,7 @@ function DetectedOffice({
   // Once Office support is on, the pack or the confirmed install is what runs.
   if (!found || ON.has(office.state) || BUSY.has(office.state)) return null
   return (
-    <div className="flex items-center justify-between gap-8 border-t pt-6">
+    <div className="flex items-center justify-between gap-8 border-t pt-6 max-md:flex-col max-md:items-start max-md:gap-3">
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className="text-sm font-medium">
           {found.branch

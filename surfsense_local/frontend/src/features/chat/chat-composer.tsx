@@ -155,7 +155,8 @@ function SourceCount({
   return (
     <span
       className={cn(
-        "px-1.5 py-1 text-[11px] font-normal text-muted-foreground tabular-nums select-none",
+        // A phone's box has no room for it beside the model's name.
+        "px-1.5 py-1 text-[11px] font-normal whitespace-nowrap text-muted-foreground tabular-nums select-none @max-sm/composer:hidden",
         className
       )}
     >
@@ -385,14 +386,15 @@ export function ChatComposer({
         <div
           {...reveal}
           className={cn(
-            "mt-1 flex min-h-7 items-center justify-between gap-3 px-2",
+            // On a phone the pickers take the line and the note its own, under them.
+            "mt-1 flex min-h-7 items-center justify-between gap-3 px-2 @max-md/composer-column:flex-col-reverse @max-md/composer-column:items-stretch @max-md/composer-column:gap-0.5",
             reveal.className
           )}
         >
           {/* Keeps its line and leaves the mode and the model name what is
           left, never less than 13rem, so a long translation truncates the
           name before wrapping. */}
-          <p className="max-w-[calc(100%-13rem)] shrink-0 text-left text-[11px] text-muted-foreground select-none">
+          <p className="max-w-[calc(100%-13rem)] shrink-0 text-left text-[11px] text-muted-foreground select-none @max-md/composer-column:max-w-none @max-md/composer-column:text-center">
             {limitNotice ? (
               <span role="status">{limitNotice}</span>
             ) : !model || providerAvailable ? (
@@ -409,7 +411,7 @@ export function ChatComposer({
               })
             )}
           </p>
-          <div className="flex min-w-0 items-center gap-1">
+          <div className="flex min-w-0 items-center gap-1 @max-md/composer-column:justify-between">
             {model && threadMode !== null ? (
               <ModePicker
                 model={model}

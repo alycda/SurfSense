@@ -30,7 +30,7 @@ export function SpeechLanguageSelect() {
 
   return (
     <section className="flex flex-col gap-2 rounded-lg border px-3 py-2.5">
-      <div className="flex items-center justify-between gap-8">
+      <div className="flex items-center justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
         <div className="flex flex-col gap-1">
           <h3 id={titleId} className="text-sm font-medium">
             {intl.formatMessage({

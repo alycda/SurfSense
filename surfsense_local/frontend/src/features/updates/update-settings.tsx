@@ -68,7 +68,7 @@ export function UpdateSettings() {
   const channelLocked = privacy?.updates.lockedReason === "channel"
   const described = privacy && !channelLocked ? updatesText(privacy) : null
   return (
-    <div className="mt-8 flex items-start justify-between gap-8">
+    <div className="mt-8 flex items-start justify-between gap-8 max-md:flex-col max-md:items-start max-md:gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-1.5">
           <h3 className="text-sm font-medium">

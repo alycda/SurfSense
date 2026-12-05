@@ -80,6 +80,7 @@ import {
   ChatColumn,
   ColumnEdge,
   DashboardColumns,
+  DetailRail,
   RightPanelRail,
   SidebarColumn,
 } from "./dashboard-columns"
@@ -87,7 +88,8 @@ import { LeftSidebar, type SidebarNavAction } from "./left-sidebar"
 import { RightPanel } from "./right-panel"
 import { CornerToggle, CornerToggleSlot } from "./corner-toggle"
 import { RightPanelToggle } from "./right-panel-toggle"
-import { DashboardShell } from "./dashboard-shell"
+import { DashboardShell, ShellRail } from "./dashboard-shell"
+import { useLayoutSize } from "./layout-size"
 import { SidebarFooter } from "./sidebar-footer"
 import { SidebarToggle } from "./sidebar-toggle"
 import { useSidebarShortcut } from "./use-sidebar-shortcut"
@@ -98,6 +100,7 @@ import { useSidebarShortcut } from "./use-sidebar-shortcut"
 const LEFT_SOURCES_ID = "workspace-left-sources"
 const LEFT_COLUMN_ID = "workspace-left-column"
 const RIGHT_PANEL_ID = "workspace-right-panel"
+const DETAIL_PANE_ID = "workspace-detail-pane"
 
 type Inspect =
   | { kind: "citation"; chunkId: number }
@@ -143,7 +146,17 @@ function WorkspaceDashboard({
 }) {
   const reveal = useStartupReveal()
   const [inspect, setInspect] = useState<Inspect>(null)
-  const [rightPanelOpen, setRightPanelOpen] = useState(readRightPanelOpen)
+  const [rightPanelWanted, setRightPanelWanted] = useState(readRightPanelOpen)
+  const layoutSize = useLayoutSize()
+  const compact = layoutSize === "compact"
+  // Wide, what is inspected opens beside Studio instead of in its place.
+  const splitInspect = layoutSize === "wide"
+  // Compact, the panels float over the chat one at a time, closed until asked
+  // for; what the wider layout shows is kept apart, and comes back with it.
+  const [drawer, setDrawer] = useState<"sidebar" | "rightPanel" | null>(null)
+  if (!compact && drawer !== null) setDrawer(null)
+  const closeDrawer = useCallback(() => setDrawer(null), [])
+  const rightPanelOpen = compact ? drawer === "rightPanel" : rightPanelWanted
   const [sidebarWanted, setSidebarWanted] = useState(readSidebarOpen)
   const [sourcePreviewId, setSourcePreviewId] = useState<number | null>(() =>
     readSourcePreview(workspace.id)
@@ -224,7 +237,11 @@ function WorkspaceDashboard({
   const extraUsage = useExtraUsage()
   const onClaudePlan = useSelectedOnClaudePlan(selection)
 
-  const closeInspect = () => setInspect(null)
+  const closeInspect = () => {
+    setInspect(null)
+    // Compact, what was inspected is why the panel floated in.
+    closeDrawer()
+  }
   const startNewChat = () => {
     closeInspect()
     chat.startNewChat()
@@ -371,6 +388,7 @@ function WorkspaceDashboard({
   const sidebarNewChat = useStableCallback(() => startNewChat())
   const sidebarSelectThread = useStableCallback((threadId: number) => {
     if (threadId !== chat.activeThreadId) closeInspect()
+    closeDrawer()
     chat.selectThread(threadId)
   })
   const sidebarRenameThread = useStableCallback(
@@ -384,43 +402,75 @@ function WorkspaceDashboard({
     chat.finishTitleAnimation()
   )
   // A source preview needs its column, so it shows over a hidden sidebar.
-  const sidebarOpen = sidebarWanted || sourcePreviewOpen
+  const sidebarOpen = compact
+    ? drawer === "sidebar"
+    : sidebarWanted || sourcePreviewOpen
   const setSidebar = useStableCallback((open: boolean) => {
     setSidebarWanted(open)
     writeSidebarOpen(open)
   })
   const toggleSidebar = useStableCallback(() => {
+    if (compact) {
+      setDrawer(sidebarOpen ? null : "sidebar")
+      return
+    }
     if (sourcePreviewOpen) closeSourcePreview()
     setSidebar(!sidebarOpen)
   })
   useSidebarShortcut(toggleSidebar)
   // Docker's toggle sits in the columns' corner: shown, the logo keeps its
   // room; floated in, the sidebar covers that corner and carries its own.
+  const sidebarDocked = sidebarOpen && !compact
   const sidebarHeaderStart = useMemo(
     () =>
-      !IN_CONTAINER ? null : sidebarOpen ? (
+      !IN_CONTAINER ? null : sidebarDocked ? (
         <CornerToggleSlot className="-ml-1" />
       ) : (
         <SidebarToggle
-          open={false}
+          open={sidebarOpen}
           controls={LEFT_COLUMN_ID}
           onToggle={toggleSidebar}
           className="-ml-1"
         />
       ),
-    [sidebarOpen, toggleSidebar]
+    [sidebarDocked, sidebarOpen, toggleSidebar]
   )
   const toggleRightPanel = () => {
-    setRightPanelOpen((open) => {
+    if (compact) {
+      setDrawer(rightPanelOpen ? null : "rightPanel")
+      return
+    }
+    setRightPanelWanted((open) => {
       const next = !open
       writeRightPanelOpen(next)
       return next
     })
   }
   const openRightPanel = useCallback(() => {
-    setRightPanelOpen(true)
+    if (compact) {
+      setDrawer("rightPanel")
+      return
+    }
+    setRightPanelWanted(true)
     writeRightPanelOpen(true)
-  }, [])
+  }, [compact])
+  // Escape closes a floated panel, once nothing it opened is still up.
+  useEffect(() => {
+    if (drawer === null) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return
+      if (
+        document.querySelector(
+          '[role="dialog"],[role="alertdialog"],[data-popup-open]'
+        )
+      ) {
+        return
+      }
+      setDrawer(null)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [drawer])
   // Stable: it is a context value, and a new one would re-render every agent
   // step in the thread.
   const openArtifact = useCallback(
@@ -450,6 +500,28 @@ function WorkspaceDashboard({
     },
     [openRightPanel]
   )
+  const detailOpen = splitInspect && rightPanelOpen && inspect !== null
+  const inspectPanel =
+    inspect?.kind === "citation" ? (
+      <CitationPanel
+        workspaceId={workspace.id}
+        chunkId={inspect.chunkId}
+        onClose={closeInspect}
+        onOpen={(id) => void sources.openOriginal(id)}
+      />
+    ) : inspect?.kind === "artifact" ? (
+      <ArtifactPanel
+        workspaceId={workspace.id}
+        artifactId={inspect.artifactId}
+        artifacts={studio.artifacts}
+        onOpenVersion={openArtifact}
+        onRefine={studio.refine}
+        onImageEdit={studio.editImage}
+        onOpenModelSettings={onOpenModelSettings}
+        onDecideAll={studio.decideAll}
+        onClose={closeInspect}
+      />
+    ) : null
   const rightPanelToggle = (className?: string) => (
     <RightPanelToggle
       open={rightPanelOpen}
@@ -493,16 +565,22 @@ function WorkspaceDashboard({
           sidebarOpen={sidebarOpen}
           sidebarWide={sourcePreviewOpen}
           rightPanelOpen={rightPanelOpen}
-          rightPanelWide={inspect !== null}
+          rightPanelWide={inspect !== null && !splitInspect}
+          detailOpen={detailOpen}
+          onDismiss={closeDrawer}
         >
           {/* Docker's browser has no title bar: one toggle pinned to the
             columns' corner, so it never moves as the panel slides. An
             inspected citation or artifact has its own close button there. */}
-          {IN_CONTAINER && !(rightPanelOpen && inspect !== null) ? (
+          {IN_CONTAINER &&
+          (compact
+            ? drawer === null
+            : splitInspect || !(rightPanelOpen && inspect !== null)) ? (
             <CornerToggle side="end">{rightPanelToggle()}</CornerToggle>
           ) : null}
-          {/* The same on the left; a source preview's header has its own close. */}
-          {IN_CONTAINER && !sourcePreviewOpen ? (
+          {/* The same on the left; a source preview's header has its own close.
+            Compact, a floated panel covers both corners and carries its own. */}
+          {IN_CONTAINER && (compact ? drawer === null : !sourcePreviewOpen) ? (
             <CornerToggle side="start">
               <SidebarToggle
                 open={sidebarOpen}
@@ -623,6 +701,26 @@ function WorkspaceDashboard({
               />
             </AgentApprovalsProvider>
           </ChatColumn>
+          {/* Mounted only while the window is wide, so it slides open and shut there. */}
+          {splitInspect ? (
+            <>
+              {detailOpen ? (
+                <ColumnEdge
+                  column="detail"
+                  label={intl.formatMessage({
+                    id: "dashboard_detail_pane_resize_aria",
+                    defaultMessage: "Resize preview",
+                  })}
+                  controls={DETAIL_PANE_ID}
+                />
+              ) : null}
+              <DetailRail open={detailOpen}>
+                <div id={DETAIL_PANE_ID} className="h-full min-h-0">
+                  {inspectPanel}
+                </div>
+              </DetailRail>
+            </>
+          ) : null}
           {/* Collapsed, the rail has no edge to drag. */}
           {rightPanelOpen ? (
             <ColumnEdge
@@ -638,30 +736,13 @@ function WorkspaceDashboard({
             <div id={RIGHT_PANEL_ID} className="h-full min-h-0">
               <RightPanel
                 toggle={
-                  IN_CONTAINER ? <CornerToggleSlot className="-mr-1" /> : null
+                  !IN_CONTAINER ? null : compact ? (
+                    rightPanelToggle("-mr-1")
+                  ) : (
+                    <CornerToggleSlot className="-mr-1" />
+                  )
                 }
-                inspect={
-                  inspect?.kind === "citation" ? (
-                    <CitationPanel
-                      workspaceId={workspace.id}
-                      chunkId={inspect.chunkId}
-                      onClose={closeInspect}
-                      onOpen={(id) => void sources.openOriginal(id)}
-                    />
-                  ) : inspect?.kind === "artifact" ? (
-                    <ArtifactPanel
-                      workspaceId={workspace.id}
-                      artifactId={inspect.artifactId}
-                      artifacts={studio.artifacts}
-                      onOpenVersion={openArtifact}
-                      onRefine={studio.refine}
-                      onImageEdit={studio.editImage}
-                      onOpenModelSettings={onOpenModelSettings}
-                      onDecideAll={studio.decideAll}
-                      onClose={closeInspect}
-                    />
-                  ) : null
-                }
+                inspect={splitInspect ? null : inspectPanel}
                 studio={
                   <StudioPanel
                     workspaceId={workspace.id}
@@ -912,16 +993,18 @@ export function DashboardPage({
     // Above the workspace, so a mode picked for the next chat holds across them.
     <NewChatModeProvider>
       <DashboardShell>
-        <WorkspaceRail
-          workspaces={workspaces.workspaces}
-          activeWorkspaceId={workspaces.activeWorkspace.id}
-          isMutating={workspaces.isMutating}
-          onSelect={workspaces.select}
-          onCreate={workspaces.create}
-          onRename={workspaces.rename}
-          onDelete={workspaces.remove}
-          onOpenSettings={() => openSettings("general")}
-        />
+        <ShellRail>
+          <WorkspaceRail
+            workspaces={workspaces.workspaces}
+            activeWorkspaceId={workspaces.activeWorkspace.id}
+            isMutating={workspaces.isMutating}
+            onSelect={workspaces.select}
+            onCreate={workspaces.create}
+            onRename={workspaces.rename}
+            onDelete={workspaces.remove}
+            onOpenSettings={() => openSettings("general")}
+          />
+        </ShellRail>
         <WorkspaceDashboard
           key={workspaces.activeWorkspace.id}
           workspace={workspaces.activeWorkspace}

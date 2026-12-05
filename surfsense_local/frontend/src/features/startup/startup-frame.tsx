@@ -13,6 +13,8 @@ import {
   RightPanelRail,
   SidebarColumn,
 } from "@/features/dashboard/dashboard-columns"
+import { ShellRail } from "@/features/dashboard/dashboard-shell"
+import { useLayoutSize } from "@/features/dashboard/layout-size"
 import { RightPanel } from "@/features/dashboard/right-panel"
 import { SidebarFrame } from "@/features/dashboard/sidebar-frame"
 
@@ -27,14 +29,18 @@ import { readStartupLayout } from "./startup-layout"
  */
 export function StartupFrame() {
   const [layout] = useState(readStartupLayout)
+  // Compact, the dashboard opens on the chat alone.
+  const compact = useLayoutSize() === "compact"
+  const sidebarOpen = layout.sidebarOpen && !compact
+  const rightPanelOpen = layout.rightPanelOpen && !compact
   return (
     <>
       {/* The workspace rail's column, empty until its workspaces arrive. */}
-      <div />
+      <ShellRail />
       <DashboardColumns
-        sidebarOpen={layout.sidebarOpen}
+        sidebarOpen={sidebarOpen}
         sidebarWide={false}
-        rightPanelOpen={layout.rightPanelOpen}
+        rightPanelOpen={rightPanelOpen}
         rightPanelWide={false}
       >
         <SidebarColumn id="startup-sidebar">
@@ -56,7 +62,7 @@ export function StartupFrame() {
             </ConversationBody>
           </ConversationColumn>
         </ChatColumn>
-        <RightPanelRail open={layout.rightPanelOpen}>
+        <RightPanelRail open={rightPanelOpen}>
           <div className="h-full min-h-0">
             <RightPanel inspect={null} studio={null} artifacts={null} />
           </div>

@@ -327,6 +327,12 @@ Every pipeline returns a `Built`: a `title`, the `markdown` that is always the i
 - The artifact list shows each artifact with its status, and each row can be opened, regenerated, cancelled or deleted. A script document's versions share one row ([above](#script-documents)).
 - A name its column cuts off, an artifact's title in the list, a source's in the panel's source picker, or the title in the header of an open artifact, citation or source preview, shows whole in a tooltip on hover or keyboard focus, and only while it is cut off ([`overflow-tooltip.tsx`](../../surfsense_local/frontend/src/components/ui/overflow-tooltip.tsx)).
 
+- The window's width picks one of three layouts, from two media queries in one place ([`layout-size.ts`](../../surfsense_local/frontend/src/features/dashboard/layout-size.ts)), the same in the desktop and in Docker:
+  - **Compact, below 1168 px,** where the three columns no longer fit: the chat takes the whole window, with no rail column and no margin. The sidebar and the rail keep their place in the tree but float over the chat with a scrim behind them, one at a time, closed when the app opens whatever the wider layout last showed; their saved choices and widths are neither read nor written. The workspace rail slides in beside the sidebar and leaves with it. A press on the scrim, Escape (once no menu or dialog is up), picking or starting a chat, and closing what is inspected each close the panel; opening a citation or a Studio result floats the rail in. The chat is `inert` under a floated panel, and there are no edges to drag and no hover peek. In Docker each floated panel carries its own toggle, as the corners' are under it.
+  - **Regular:** everything above.
+  - **Wide, from 1920 px:** an inspected citation or Studio result opens in a pane of its own between the chat and the rail, so Studio stays in view. The pane takes the rail's wide width (400 to 800 px) and has its own edge, "Resize preview"; the rail keeps its resting width. When the columns do not fit, the sidebar gives way first, then the pane, then the rail. Hiding the rail hides the pane with it. A source preview still takes the sidebar's place.
+- Below 768 px, Settings turns its section list into one strip across the top, scrolled sideways, and stacks each row's control under its text. The composer drops its source count and puts its note under the mode and model pickers when its own box is narrow (container queries, so a narrow column on a wide window gets the same). On a touch screen every text field is 16 px, the size below which iOS zooms the page on focus.
+
 ## The image path
 
 - A drawn `image` or `infographic` resolves the `image_gen` selection, and an edit, or a drawing with references, the model that takes a picture in ([below](#which-model-takes-a-picture)). A remote selection loads its connection, which runs the egress check and decrypts the key. An `sdcpp` selection points the same client at the bundled sd-server's loopback URL, with no key and no egress decision, which is what makes an image possible on an offline machine.
@@ -384,6 +390,8 @@ Its pages are never listed: a picture drawn with `comic_page`, every later versi
 
 ## Known gaps
 
+- The compact layout is checked in Chromium's phone emulation only, never on a real iOS or Android browser. Dialogs other than Settings, Chats and Jobs, the PDF and slide viewers and the onboarding's later steps have not been looked at on a phone.
+- On a wide window a source preview still replaces the sources list; only what is inspected on the right has a pane of its own.
 - A Studio comic keeps only its PDF, so one page cannot be changed: Regenerate draws every page again.
 - A page the agent drew and never bound is kept unlisted, until its chat's comic binds it; nothing deletes it.
 - An image edit is measured only on klein Q4_0 through the pinned sd-server on a processor, with no graphics card: a photo's layout held, and an infographic's printed lettering held through a colour change and a changed title, 657 to 962 seconds an edit, about twice a draw. Lettering klein drew itself, a sketchnote's, is not measured, and neither is any time on a graphics card or a remote edit model.
