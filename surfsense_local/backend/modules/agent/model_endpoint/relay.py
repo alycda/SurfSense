@@ -16,7 +16,12 @@ import httpx
 from fastapi import Response
 from fastapi.responses import StreamingResponse
 
-from modules.agent.model_endpoint.error_replies import as_error_body, error_reply
+from modules.agent.model_endpoint.error_replies import (
+    anthropic_error,
+    anthropic_error_body,
+    as_error_body,
+    error_reply,
+)
 from modules.agent.model_endpoint.model_address import ModelAddress
 from modules.llm.providers.openai_responses.stream_endings import ENDINGS
 from modules.llm.providers.sse_lines import Lines, whole_lines
@@ -32,6 +37,10 @@ Reauthorize = Callable[[], Awaitable[dict[str, str]]]
 Refusal = Callable[[int, bytes], tuple[int, bytes]]
 
 
+def _sse(event: dict[str, Any]) -> str:
+    return f"data: {json.dumps(event)}\n\n"
+
+
 @dataclass(frozen=True)
 class Wire:
     """How a route's stream ends and says it broke, as opencode's provider for it reads."""
@@ -41,10 +50,10 @@ class Wire:
     # What follows a stream the model stopped without ending.
     unended: str
     failure: Callable[[str], dict[str, Any]]
-
-
-def _sse(event: dict[str, Any]) -> str:
-    return f"data: {json.dumps(event)}\n\n"
+    # A failure as the frame the stream carries it in.
+    framed: Callable[[dict[str, Any]], str] = _sse
+    # A refusal the relay makes itself, before any stream.
+    refused: Callable[[int, str], Response] = error_reply
 
 
 def _responses_failure(message: str) -> dict[str, Any]:
@@ -77,6 +86,36 @@ RESPONSES = Wire(
 )
 
 
+def _messages_failure(message: str) -> dict[str, Any]:
+    return anthropic_error_body("api_error", message)
+
+
+def _messages_frame(event: dict[str, Any]) -> str:
+    return f"event: error\ndata: {json.dumps(event)}\n\n"
+
+
+def _messages_ends(line: str) -> bool:
+    """A Messages stream ends on `message_stop`, or on the error that broke it."""
+    if not line.startswith("data:"):
+        return False
+    try:
+        event = json.loads(line[len("data:") :])
+    except ValueError:
+        return False
+    return isinstance(event, dict) and event.get("type") in ("message_stop", "error")
+
+
+# Anthropic's own wire: no `[DONE]`, and a failure is an `error` event. A stream
+# that stops short is told as one, as for Responses.
+MESSAGES = Wire(
+    _messages_ends,
+    _messages_frame(_messages_failure("the model stopped before finishing its reply")),
+    _messages_failure,
+    framed=_messages_frame,
+    refused=anthropic_error,
+)
+
+
 def _passed_on(status: int, content: bytes) -> tuple[int, bytes]:
     return status, as_error_body(content, status)
 
@@ -99,7 +138,7 @@ async def relay(
             reply = await _send(client, address.url, body, await reauthorize())
     except httpx.HTTPError as failure:
         await _close(client, done)
-        return error_reply(502, f"the model did not answer: {_reason(failure)}")
+        return wire.refused(502, f"the model did not answer: {_reason(failure)}")
     except BaseException:
         await _close(client, done)
         raise
@@ -153,8 +192,10 @@ async def _frames(
             )
             yield piece
     except httpx.HTTPError as failure:
-        broke = _sse(wire.failure(f"the model stopped answering: {_reason(failure)}"))
-        ended = ended or wire.ends(broke.strip())
+        broke = wire.framed(
+            wire.failure(f"the model stopped answering: {_reason(failure)}")
+        )
+        ended = ended or any(map(wire.ends, broke.splitlines()))
         yield broke.encode()
     finally:
         # Starlette cancels this on a disconnect; the model must still be released.
