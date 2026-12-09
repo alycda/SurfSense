@@ -44,7 +44,7 @@ export const HOSTS = {
   "linux-arm64": {
     opencode: {
       url: `${OPENCODE}/cli-linux-arm64/-/cli-linux-arm64-${VERSION}.tgz`,
-      sha256: "d54e3a96d9e32b6ff127836925ed9a393254d0e71e0df7eb8cca2aa962c9bdf1", // pragma: allowlist secret
+      sha256: "f8c5a82075fede9b5b044ed6c8a6d13ad807a7e62caea1cd0a878adef49eb053", // pragma: allowlist secret
     },
     ripgrep: {
       url: `${RIPGREP}/ripgrep-${RIPGREP_VERSION}-aarch64-unknown-linux-gnu.tar.gz`,
