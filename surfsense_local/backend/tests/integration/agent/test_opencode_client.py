@@ -99,7 +99,7 @@ def tool_part(status: str) -> Callable[[Event], bool]:
 
 async def test_it_speaks_only_to_the_pinned_opencode(client: OpencodeClient) -> None:
     """The staged build is the release the client was written against."""
-    assert await client.version() == OPENCODE_VERSION == "2.1.2"
+    assert await client.version() == OPENCODE_VERSION == "2.2.5"
     await client.require_pinned_version()
 
 
