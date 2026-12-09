@@ -12,8 +12,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from modules.agent.model_call_route import AgentRoute
 from modules.jobs.packs.skills import JobSkill
-from modules.llm.catalog.remote.manifest.lookup import CallRoute
 
 PROVIDER = "surfsense"
 AGENT = "surfsense"
@@ -34,10 +34,12 @@ KEEP_CAP = 15_000
 # enough that a model which hangs mid-reply still ends the turn.
 CHUNK_TIMEOUT_MS = 30 * 60 * 1000
 
-# Built into opencode: its OpenAI provider calls /responses; the compatible one, /chat/completions.
-PROVIDER_PACKAGES: dict[CallRoute, str] = {
+# Built into opencode: its OpenAI provider calls /responses; the compatible one,
+# /chat/completions; its Anthropic one, /messages.
+PROVIDER_PACKAGES: dict[AgentRoute, str] = {
     "chat_completions": "@opencode/ai/providers/openai-compatible",
     "responses": "@opencode/ai/providers/openai",
+    "messages": "@opencode/ai/providers/anthropic",
 }
 
 # opencode's own plugins left out: the first three probe Ollama, LM Studio and
@@ -149,7 +151,7 @@ class AgentSetup:
     endpoint_url: str
     launch_key: str
     # Where the model answers; opencode then speaks that route to the endpoint.
-    route: CallRoute
+    route: AgentRoute
     # Skills the installed job packs bring.
     job_skills: tuple[JobSkill, ...] = ()
 
