@@ -14,6 +14,7 @@ from modules.agent.model_endpoint.messages_relay.messages_body import (
     RefusedBodyError,
     allowed_body,
 )
+from modules.agent.model_endpoint.messages_relay.request_shape import log_shape
 from modules.agent.model_endpoint.model_address import address_selected_model
 from modules.agent.model_endpoint.relay import MESSAGES, relay
 from modules.egress.service import EgressDeniedError
@@ -58,6 +59,7 @@ async def relay_messages(
         body = allowed_body(payload, address.name, limit)
     except RefusedBodyError as refused:
         return anthropic_error(400, str(refused))
+    log_shape(body)
 
     try:
         await model_activity.acquire_use(address.activity_key)
