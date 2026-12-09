@@ -2,7 +2,7 @@
 // opencode ships often and its server API is unversioned, so the backend speaks
 // exactly this release (docs/architecture/packaging.md).
 
-export const VERSION = "2.1.2"
+export const VERSION = "2.2.5"
 // The release opencode itself downloads when `rg` is missing; shipped so it never does.
 export const RIPGREP_VERSION = "15.1.0"
 
@@ -23,7 +23,7 @@ export const HOSTS = {
   "darwin-arm64": {
     opencode: {
       url: `${OPENCODE}/cli-darwin-arm64/-/cli-darwin-arm64-${VERSION}.tgz`,
-      sha256: "88e5fa8d8e29354308350c5ed7842e23f63c0b4e4594cd8f91b0ca006b7da224", // pragma: allowlist secret
+      sha256: "dfd827de3281b4c3ca2b0bfc8f4beb103fa660c419d148a1a515c4344f9e9c02", // pragma: allowlist secret
     },
     ripgrep: {
       url: `${RIPGREP}/ripgrep-${RIPGREP_VERSION}-aarch64-apple-darwin.tar.gz`,
@@ -33,7 +33,7 @@ export const HOSTS = {
   "linux-x64": {
     opencode: {
       url: `${OPENCODE}/cli-linux-x64-baseline/-/cli-linux-x64-baseline-${VERSION}.tgz`,
-      sha256: "e8a87dc3dba4acbd931b575db4d62722b66e13df5b208f73a8a9da69fdcacdc6", // pragma: allowlist secret
+      sha256: "873856acbaa71c5ed8df6433e312dfa0c82a86e2cddfb9d80f0a31123a917a08", // pragma: allowlist secret
     },
     ripgrep: {
       url: `${RIPGREP}/ripgrep-${RIPGREP_VERSION}-x86_64-unknown-linux-musl.tar.gz`,
@@ -54,7 +54,7 @@ export const HOSTS = {
   "win32-x64": {
     opencode: {
       url: `${OPENCODE}/cli-windows-x64-baseline/-/cli-windows-x64-baseline-${VERSION}.tgz`,
-      sha256: "a3f55a44492671cad2f464d901f4a264de0f13bdae68e55b2a3ac09424268494", // pragma: allowlist secret
+      sha256: "2468c9fafad44e0454767410b5503cef361269a76e537496e5e9159e1b2385f4", // pragma: allowlist secret
     },
     ripgrep: {
       url: `${RIPGREP}/ripgrep-${RIPGREP_VERSION}-x86_64-pc-windows-msvc.zip`,
