@@ -157,6 +157,41 @@ def test_an_uploaded_file_is_read_from_disk(session: Session, stub_model: None) 
     assert [path.name for path in folder.iterdir()] == ["notes.md"]
 
 
+TYPST = """#set page(paper: "a4")
+
+= Cassini
+
+The orbiter reached *Saturn* in 2004.
+"""
+
+
+def test_a_typst_file_is_read_as_its_markup(session: Session, stub_model: None) -> None:
+    """Typst source is indexed as written; no compiler runs on it."""
+    workspace = Workspace(name="Saturn")
+    session.add(workspace)
+    session.flush()
+
+    document = Document(
+        workspace_id=workspace.id,
+        title="paper.typ",
+        document_type=DocumentType.FILE,
+        dedup_key="typ",
+        document_metadata={"suffix": ".typ"},
+    )
+    session.add(document)
+    session.commit()
+
+    folder = get_storage_settings().document_dir(workspace.id, document.id)
+    folder.mkdir(parents=True)
+    (folder / "paper.typ").write_text(TYPST, encoding="utf-8")
+
+    run(document.id)
+
+    session.expire_all()
+    assert document.status is DocumentStatus.READY
+    assert document.content == TYPST
+
+
 def test_a_second_run_replaces_the_first_ones_chunks(
     session: Session, stub_model: None
 ) -> None:

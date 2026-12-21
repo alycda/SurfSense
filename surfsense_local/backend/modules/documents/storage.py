@@ -12,6 +12,7 @@ from modules.documents.kindle_books.upload_check import (
     KINDLE_SUFFIXES,
     is_kindle_book,
 )
+from modules.documents.text_files import TEXT_SUFFIXES
 
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 10_000
@@ -39,6 +40,8 @@ UPLOAD_MIME_BY_SUFFIX = {
     ".markdown": "text/markdown",
     ".txt": "text/plain",
     ".text": "text/plain",
+    # Typst has no registered media type.
+    ".typ": "text/plain",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -78,7 +81,7 @@ def validate_upload(path: Path, suffix: str) -> str:
         valid = _is_epub(path)
     elif suffix in KINDLE_SUFFIXES:
         valid = is_kindle_book(path)
-    elif suffix in {".html", ".htm", ".csv", ".md", ".markdown", ".txt", ".text"}:
+    elif suffix in {".html", ".htm", ".csv"} | TEXT_SUFFIXES:
         valid = _is_utf8_text(path)
     elif suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}:
         valid = _is_image(path, suffix)

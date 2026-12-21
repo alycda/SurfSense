@@ -49,6 +49,7 @@ export const SUPPORTED_SOURCE_EXTENSIONS = [
   ".markdown",
   ".txt",
   ".text",
+  ".typ",
   ".png",
   ".jpg",
   ".jpeg",

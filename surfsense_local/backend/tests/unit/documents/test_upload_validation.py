@@ -33,6 +33,7 @@ def test_the_public_allowlist_is_deliberately_small() -> None:
         ".markdown",
         ".txt",
         ".text",
+        ".typ",
         ".png",
         ".jpg",
         ".jpeg",
@@ -80,6 +81,18 @@ def test_binary_content_cannot_enter_through_a_text_extension(
 
     with pytest.raises(ValueError, match="file contents do not match"):
         validate_upload(upload, ".txt")
+
+
+def test_a_typst_file_is_accepted_as_plain_text(tmp_path: Path) -> None:
+    """Typst has no registered media type, so its source is stored as text."""
+    upload = tmp_path / "paper.typ"
+    upload.write_text('#set page("a4")\n= Results\nThe orbit held.\n', "utf-8")
+
+    assert validate_upload(upload, ".typ") == "text/plain"
+
+    upload.write_bytes(b"text\0binary")
+    with pytest.raises(ValueError, match="file contents do not match"):
+        validate_upload(upload, ".typ")
 
 
 @pytest.mark.parametrize(
